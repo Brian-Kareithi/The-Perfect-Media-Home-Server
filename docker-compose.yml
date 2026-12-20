@@ -1,0 +1,165 @@
+# The Perfect Media Home Server: the whole stack in one file.
+# All settings come from .env (copy .env.example to .env and edit it first).
+#
+#   docker compose up -d          start / update everything
+#   docker compose pull && docker compose up -d     update all images
+#
+# Paths: every app that touches media sees the SAME folder as /data
+# (MEDIA_POOL on the host). Downloads land in /data/Downloads and are
+# hardlinked into /data/Movies, /data/TV ... so a finished download takes no
+# extra space and keeps seeding. That only works because qBittorrent, Sonarr
+# and Radarr all mount the identical path.
+#
+# restart policy: Jellyfin, Homepage and Uptime Kuma start with Docker. The
+# rest are started in waves after boot by scripts/staggered-start.sh (it sets
+# their restart policy to "no" itself), so Jellyfin comes up fast after a
+# power cut.
+
+x-common: &common
+  environment: &env
+    PUID: ${PUID}
+    PGID: ${PGID}
+    TZ: ${TZ}
+    UMASK: "002"
+  networks: [media-net]
+  restart: unless-stopped
+
+services:
+  # ------------------------------------------------------------------ watch
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    environment: *env
+    volumes:
+      - ${APPDATA}/jellyfin:/config
+      - ${MEDIA_POOL}:/data
+    # host network = Jellyfin sees real client IPs (local vs remote bitrate
+    # limits work) and DLNA/auto-discovery work. Other containers reach it at
+    # http://host.docker.internal:8096
+    network_mode: host
+    devices:
+      - /dev/dri:/dev/dri          # Intel/AMD GPU for hardware transcoding
+    group_add:
+      - "${RENDER_GID}"
+      - "${VIDEO_GID}"
+    restart: unless-stopped
+
+  # --------------------------------------------------------------- request
+  seerr:
+    <<: *common
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    environment:
+      TZ: ${TZ}
+      LOG_LEVEL: info
+    volumes:
+      - ${APPDATA}/seerr:/app/config
+    ports: ["5055:5055"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  # ---------------------------------------------------------- organise / find
+  sonarr:
+    <<: *common
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    volumes:
+      - ${APPDATA}/sonarr:/config
+      - ${MEDIA_POOL}:/data
+    ports: ["8989:8989"]
+
+  radarr:
+    <<: *common
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    volumes:
+      - ${APPDATA}/radarr:/config
+      - ${MEDIA_POOL}:/data
+    ports: ["7878:7878"]
+
+  lidarr:                           # optional: music
+    <<: *common
+    image: lscr.io/linuxserver/lidarr:latest
+    container_name: lidarr
+    volumes:
+      - ${APPDATA}/lidarr:/config
+      - ${MEDIA_POOL}:/data
+    ports: ["8686:8686"]
+
+  prowlarr:
+    <<: *common
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    volumes:
+      - ${APPDATA}/prowlarr:/config
+    ports: ["9696:9696"]
+
+  flaresolverr:                     # lets Prowlarr use Cloudflare-protected indexers
+    <<: *common
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    environment:
+      TZ: ${TZ}
+      LOG_LEVEL: info
+    ports: ["8191:8191"]
+
+  # -------------------------------------------------------------- download
+  qbittorrent:
+    <<: *common
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      <<: *env
+      WEBUI_PORT: "8080"
+      TORRENTING_PORT: "6881"
+    volumes:
+      - ${APPDATA}/qbittorrent:/config
+      - ${MEDIA_POOL}:/data
+    ports:
+      - "8080:8080"
+      - "6881:6881"
+      - "6881:6881/udp"
+
+  # ------------------------------------------------------------- dashboard
+  homepage:
+    <<: *common
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: "*"
+      HOMEPAGE_VAR_SERVER: ${SERVER_ADDRESS}
+      HOMEPAGE_VAR_JELLYFIN_KEY: ${JELLYFIN_API_KEY}
+      HOMEPAGE_VAR_SONARR_KEY: ${SONARR_API_KEY}
+      HOMEPAGE_VAR_RADARR_KEY: ${RADARR_API_KEY}
+      HOMEPAGE_VAR_PROWLARR_KEY: ${PROWLARR_API_KEY}
+      HOMEPAGE_VAR_SEERR_KEY: ${SEERR_API_KEY}
+    volumes:
+      - ${APPDATA}/homepage:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - type: bind                  # the pool, for the free-space bar
+        source: ${MEDIA_POOL}
+        target: /mnt/media
+        read_only: true
+        bind: {propagation: rslave} # sees the pool even if it mounts after the container starts
+      - type: bind                  # each disk, for per-disk bars
+        source: /mnt
+        target: /host-mnt
+        read_only: true
+        bind: {propagation: rslave}
+    ports: ["3000:3000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  uptime-kuma:
+    <<: *common
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - ${APPDATA}/uptime-kuma:/app/data
+    ports: ["3001:3001"]
+    cap_add: [NET_RAW]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+networks:
+  media-net:
+    name: media-net
