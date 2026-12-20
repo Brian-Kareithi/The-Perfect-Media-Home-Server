@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Exit 0 only if the mergerfs pool AND every disk behind it is mounted.
+# Otherwise print what is missing and exit 1.
+#
+# Every automation script and the startup script call this first. If one disk
+# drops out (loose cable, dead drive) the pool shows up empty or half-empty,
+# and Sonarr/Radarr/qBittorrent would "see" thousands of missing files and
+# start re-downloading and blocklisting everything. This guard stops that.
+set -u
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+POOL=$(grep -m1 '^MEDIA_POOL=' "$ROOT/.env" 2>/dev/null | cut -d= -f2-)
+POOL=${POOL:-/mnt/media}
+
+bad=()
+mountpoint -q "$POOL" || bad+=("$POOL")
+branches=$(awk -v p="$POOL" '$1 !~ /^#/ && $2==p && $3 ~ /mergerfs/ {print $1}' /etc/fstab | tr ':' '\n')
+for b in $branches; do
+  for d in $b; do            # unquoted on purpose: expands globs like /mnt/disk*
+    mountpoint -q "$d" || mountpoint -q "$(dirname "$d")" || bad+=("$d")
+  done
+done
+(( ${#bad[@]} == 0 )) && exit 0
+echo "not mounted: ${bad[*]}"
+exit 1
