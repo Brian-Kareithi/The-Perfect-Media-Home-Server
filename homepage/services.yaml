@@ -1,0 +1,89 @@
+# Copy to APPDATA/homepage/services.yaml
+# {{HOMEPAGE_VAR_...}} values come from .env through docker-compose.yml,
+# so no keys are written in this file.
+- Media:
+    - Jellyfin:
+        href: http://{{HOMEPAGE_VAR_SERVER}}:8096
+        description: Movies, TV & Music
+        icon: jellyfin
+        server: my-docker
+        container: jellyfin
+        widget:
+          type: jellyfin
+          url: http://host.docker.internal:8096
+          key: "{{HOMEPAGE_VAR_JELLYFIN_KEY}}"
+          version: 2
+          enableBlocks: true
+          enableNowPlaying: true
+    - Sonarr:
+        href: http://{{HOMEPAGE_VAR_SERVER}}:8989
+        description: TV Shows
+        icon: sonarr
+        server: my-docker
+        container: sonarr
+        widget:
+          type: sonarr
+          url: http://sonarr:8989
+          key: "{{HOMEPAGE_VAR_SONARR_KEY}}"
+    - Radarr:
+        href: http://{{HOMEPAGE_VAR_SERVER}}:7878
+        description: Movies
+        icon: radarr
+        server: my-docker
+        container: radarr
+        widget:
+          type: radarr
+          url: http://radarr:7878
+          key: "{{HOMEPAGE_VAR_RADARR_KEY}}"
+    - Lidarr:
+        href: http://{{HOMEPAGE_VAR_SERVER}}:8686
+        description: Music
+        icon: lidarr
+        server: my-docker
+        container: lidarr
+
+- Requests:
+    - Seerr:
+        href: http://{{HOMEPAGE_VAR_SERVER}}:5055
+        description: Request Movies & TV
+        icon: jellyseerr
+        server: my-docker
+        container: seerr
+        widget:
+          type: jellyseerr
+          url: http://seerr:5055
+          key: "{{HOMEPAGE_VAR_SEERR_KEY}}"
+
+- Downloads:
+    - qBittorrent:
+        href: http://{{HOMEPAGE_VAR_SERVER}}:8080
+        description: Torrents
+        icon: qbittorrent
+        server: my-docker
+        container: qbittorrent
+        widget:
+          type: qbittorrent
+          url: http://qbittorrent:8080
+    - Prowlarr:
+        href: http://{{HOMEPAGE_VAR_SERVER}}:9696
+        description: Indexers
+        icon: prowlarr
+        server: my-docker
+        container: prowlarr
+        widget:
+          type: prowlarr
+          url: http://prowlarr:9696
+          key: "{{HOMEPAGE_VAR_PROWLARR_KEY}}"
+
+- Monitoring:
+    - Uptime Kuma:
+        href: http://{{HOMEPAGE_VAR_SERVER}}:3001
+        description: Is everything up?
+        icon: uptime-kuma
+        server: my-docker
+        container: uptime-kuma
+    - FlareSolverr:
+        description: Cloudflare helper for Prowlarr
+        icon: flaresolverr
+        server: my-docker
+        container: flaresolverr

@@ -1,0 +1,22 @@
+# Copy to APPDATA/homepage/settings.yaml
+title: "Media Server"
+description: "Movies, TV, Music & Downloads"
+headerStyle: clean
+theme: light
+color: slate
+iconStyle: theme
+statusStyle: dot
+hideVersion: true
+layout:
+  Media:
+    style: row
+    columns: 4
+  Requests:
+    style: row
+    columns: 2
+  Downloads:
+    style: row
+    columns: 2
+  Monitoring:
+    style: row
+    columns: 3

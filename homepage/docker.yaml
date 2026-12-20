@@ -1,0 +1,3 @@
+# Copy to APPDATA/homepage/docker.yaml (lets cards show running/stopped + CPU/RAM)
+my-docker:
+  socket: /var/run/docker.sock

@@ -1,0 +1,19 @@
+# Copy to APPDATA/homepage/widgets.yaml
+- resources:
+    cpu: true
+    cputemp: true
+    tempmin: 30
+    tempmax: 90
+    units: metric
+    memory: true
+    disk: /mnt/media          # the pool, mounted read-only into the container
+
+- resources:
+    uptime: true
+
+- openmeteo:                  # weather: put your own town + coordinates
+    label: My Town
+    latitude: 0.0
+    longitude: 0.0
+    units: metric
+    cache: 15
