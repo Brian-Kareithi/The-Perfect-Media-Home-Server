@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Installs the automation: cron jobs + the staggered-start user service.
+# Run as your normal user (NOT with sudo) from inside the repo:
+#     ./scripts/install.sh
+# Re-running is safe: old entries from this repo are replaced, not duplicated.
+set -eu
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+S=$ROOT/scripts
+[[ -f $ROOT/.env ]] || { echo "Create $ROOT/.env first (cp .env.example .env)"; exit 1; }
+STATE_DIR=$(grep -m1 '^STATE_DIR=' "$ROOT/.env" | cut -d= -f2- | tr -d "\"'")
+STATE_DIR=${STATE_DIR:-$HOME/.local/state/media-server}
+mkdir -p "$STATE_DIR"
+chmod +x "$S"/*.sh "$S"/*.py "$S"/pool-ok
+
+# --- cron ------------------------------------------------------------------
+TAG="# media-server"
+L=$STATE_DIR
+{
+  crontab -l 2>/dev/null | grep -v "$TAG" || true
+  echo "0 6 * * *    $S/arr-missing-search.sh $TAG: daily search for anything still missing"
+  echo "0 * * * *    $S/stuck-torrent-replacer.py >> $L/stuck-torrent-replacer.log 2>&1 $TAG: replace stuck downloads"
+  echo "*/10 * * * * $S/arr-interaction-alert.py >> $L/arr-interaction-alert.log 2>&1 $TAG: auto-fix import problems, alert the rest"
+  echo "15 * * * *   $S/media-sort.py >> $L/media-sort.log 2>&1 $TAG: sort shows into Anime / Cartoons / TV"
+  echo "30 * * * *   $S/seerr-cancel-available.py >> $L/seerr-cancel.log 2>&1 $TAG: close requests that are already available"
+} | crontab -
+echo "cron jobs installed:"; crontab -l | grep "$TAG"
+
+# --- staggered start (systemd user service) --------------------------------
+mkdir -p ~/.config/systemd/user
+cat > ~/.config/systemd/user/staggered-start.service <<U
+[Unit]
+Description=Staggered docker startup (Jellyfin first), crash watchdog and media-disk guard
+
+[Service]
+Type=simple
+ExecStart=$S/staggered-start.sh
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target
+U
+systemctl --user daemon-reload
+systemctl --user enable --now staggered-start.service
+echo
+if [[ $(loginctl show-user "$USER" -p Linger --value 2>/dev/null) != yes ]]; then
+  echo "IMPORTANT: run this once so the service also starts at boot without you logging in:"
+  echo "    sudo loginctl enable-linger $USER"
+fi
+echo "Done."
