@@ -1,20 +1,40 @@
+<div align="center">
+
 # The Perfect Media Home Server
+
+### <em>Ask for a movie. It just appears in Jellyfin.</em>
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Self-Hosted](https://img.shields.io/badge/self--hosted-yes-success)
+![Docker Compose](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
+![Platform](https://img.shields.io/badge/platform-linux-lightgrey)
+
+**Built by [Brian Kareithi](https://github.com/Brian-Kareithi)**
+
+</div>
+
+---
 
 A hands-off home media server. Someone asks for a movie or a show, and a few minutes later it is in Jellyfin, ready to stream on the TV, a phone or a laptop, at home or away. Nobody touches a torrent, renames a file or moves a folder.
 
 What makes it "perfect" is not the apps (everyone uses the same ones) but the **glue around them**:
 
-- **Stalled downloads are replaced automatically** with a different release.
-- **Import problems are fixed automatically** (wrong episode, fake file with no audio, already-have-it); the few that can't be fixed send you a Discord message that says *exactly* what is wrong.
-- **A missing disk stops downloads instead of wrecking the library**, and everything recovers by itself when the disk is back.
-- **Jellyfin comes up first after a power cut**, with the rest following in waves.
-- **Shows sort themselves** into Anime / Cartoons / TV libraries.
-- **Requests that are already available close automatically.**
-- **Optional night sleep**: the server sleeps at night and wakes itself in the morning.
+| Feature | What it actually does |
+|---|---|
+| **Self-healing downloads** | A stalled or failed download is swapped for a different release — automatically. |
+| **Self-fixing imports** | Wrong episode, fake file, already-have-it: fixed automatically. What can't be fixed still gets a Discord message that says *exactly* what's wrong. |
+| **Disk-loss protection** | A missing disk halts downloads instead of wrecking the library, and the pool recovers itself the moment the disk reappears. |
+| **Fast boot** | Jellyfin comes up first after a power cut. Everything else follows behind it, in waves. |
+| **Auto-sorting** | Shows sort themselves into Anime / Cartoons / TV — no manual moving, ever. |
+| **Auto-cleanup** | Requests that are already fully available close themselves out. |
+| **Night mode** *(optional)* | The server sleeps at night and wakes itself up in the morning. |
 
 ---
 
-## Contents
+<h2 align="center">Contents</h2>
+
+<details>
+<summary><strong>14 sections — click to expand</strong></summary>
 
 1. [How it fits together](#1-how-it-fits-together)
 2. [Hardware](#2-hardware)
@@ -31,9 +51,12 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 13. [Lessons learned / troubleshooting](#13-lessons-learned--troubleshooting)
 14. [Day-to-day](#14-day-to-day)
 
+</details>
+
 ---
 
-## 1. How it fits together
+<h2 align="center" id="1-how-it-fits-together">1. How it fits together</h2>
+<p align="center"><em>One request in, one stream out — here's everything that happens in between.</em></p>
 
 ```
                     ┌────────────┐
@@ -80,7 +103,8 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 
 ---
 
-## 2. Hardware
+<h2 align="center" id="2-hardware">2. Hardware</h2>
+<p align="center"><em>Nothing fancy required — an old office PC does the job.</em></p>
 
 Nothing special. The original runs on an old office PC:
 
@@ -93,7 +117,8 @@ Nothing special. The original runs on an old office PC:
 
 ---
 
-## 3. Install the OS and Docker
+<h2 align="center" id="3-install-the-os-and-docker">3. Install the OS and Docker</h2>
+<p align="center"><em>The boring part. Done once, never again.</em></p>
 
 Ubuntu Server 24.04 LTS (or Debian 12). During install, enable OpenSSH.
 
@@ -112,7 +137,8 @@ Give the server a **fixed IP** (a DHCP reservation in your router is easiest) so
 
 ---
 
-## 4. Disks: pool them with mergerfs
+<h2 align="center" id="4-disks-pool-them-with-mergerfs">4. Disks: pool them with mergerfs</h2>
+<p align="center"><em>Many disks, one folder, zero juggling.</em></p>
 
 mergerfs shows several disks as **one folder** (`/mnt/media`). Each file lives whole on one disk, so if a disk dies you only lose what was on that disk, and the others still read fine on their own.
 
@@ -184,7 +210,8 @@ Inside the containers `/mnt/media` is always called **`/data`**:
 
 ---
 
-## 5. Get this repo and fill in `.env`
+<h2 align="center" id="5-get-this-repo-and-fill-in-env">5. Get this repo and fill in <code>.env</code></h2>
+<p align="center"><em>Five minutes of typing. Then it's hands-off.</em></p>
 
 ```bash
 cd ~
@@ -200,7 +227,8 @@ Fill in at least `PUID`, `PGID` (from `id`), `TZ`, `RENDER_GID` / `VIDEO_GID` (f
 
 ---
 
-## 6. Start the stack
+<h2 align="center" id="6-start-the-stack">6. Start the stack</h2>
+<p align="center"><em>One command. Ten containers.</em></p>
 
 ```bash
 cd ~/media-server
@@ -212,7 +240,8 @@ Open `http://SERVER-IP:PORT` for each app (ports in the [table above](#1-how-it-
 
 ---
 
-## 7. Set up each app (in this order)
+<h2 align="center" id="7-set-up-each-app-in-this-order">7. Set up each app (in this order)</h2>
+<p align="center"><em>The only real manual work in this whole project.</em></p>
 
 Inside Docker the apps talk to each other **by container name** (`http://sonarr:8989`, `http://qbittorrent:8080` ...). Jellyfin runs on the host network, so the others reach it at `http://host.docker.internal:8096`.
 
@@ -323,7 +352,8 @@ Now try it: request a movie in Seerr and watch it go Radarr → qBittorrent → 
 
 ---
 
-## 8. Install the automation
+<h2 align="center" id="8-install-the-automation">8. Install the automation</h2>
+<p align="center"><em>This is the part that makes it "perfect."</em></p>
 
 ```bash
 cd ~/media-server
@@ -354,7 +384,8 @@ ls ~/.local/state/media-server/                      # script logs + state
 
 ---
 
-## 9. Discord alerts
+<h2 align="center" id="9-discord-alerts">9. Discord alerts</h2>
+<p align="center"><em>Pinged only when it's actually worth your attention.</em></p>
 
 1. In Discord: your server → **Server Settings → Integrations → Webhooks → New Webhook** → choose a channel → **Copy Webhook URL**.
 2. Put it in `.env` as `DISCORD_WEBHOOK_URL=...` (the scripts use it from now on).
@@ -376,7 +407,8 @@ Media disk missing (not mounted: /mnt/disk2). Downloads stopped until it is back
 
 ---
 
-## 10. Dashboard and monitoring
+<h2 align="center" id="10-dashboard-and-monitoring">10. Dashboard and monitoring</h2>
+<p align="center"><em>Everything, at a glance.</em></p>
 
 ### Homepage (`:3000`)
 
@@ -393,7 +425,8 @@ Add an **HTTP** monitor per app (`http://host.docker.internal:8096/health` for J
 
 ---
 
-## 11. Watching from outside the house
+<h2 align="center" id="11-watching-from-outside-the-house">11. Watching from outside the house</h2>
+<p align="center"><em>Your library, wherever you are.</em></p>
 
 Use **[Tailscale](https://tailscale.com)**: a private network between your devices, no port forwarding, nothing exposed to the internet.
 
@@ -408,7 +441,8 @@ Apps: the official **Jellyfin** apps (Android, iOS, Android TV, Fire TV, web). W
 
 ---
 
-## 12. Optional extras
+<h2 align="center" id="12-optional-extras">12. Optional extras</h2>
+<p align="center"><em>Nice-to-haves, not need-to-haves.</em></p>
 
 ### Night sleep
 
@@ -432,7 +466,8 @@ Test suspend first (`sudo rtcwake -m mem -s 60` should sleep and come back after
 
 ---
 
-## 13. Lessons learned / troubleshooting
+<h2 align="center" id="13-lessons-learned--troubleshooting">13. Lessons learned / troubleshooting</h2>
+<p align="center"><em>Mistakes made so you don't have to make them too.</em></p>
 
 Things that went wrong on the original server, so they don't go wrong on yours:
 
@@ -451,7 +486,8 @@ Things that went wrong on the original server, so they don't go wrong on yours:
 
 ---
 
-## 14. Day-to-day
+<h2 align="center" id="14-day-to-day">14. Day-to-day</h2>
+<p align="center"><em>What's left to do once it's running. Not much.</em></p>
 
 ```bash
 # update everything (monthly is fine)
@@ -489,4 +525,12 @@ The media itself is replaceable (it can be re-downloaded). `APPDATA` is your wat
 └── homepage/                 dashboard config + theme
 ```
 
+---
+
+<div align="center">
+
 Enjoy, and feel free to open an issue if something in this guide doesn't work for you.
+
+**[Brian Kareithi](https://github.com/Brian-Kareithi)** · Licensed under [MIT](LICENSE)
+
+</div>
