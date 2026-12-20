@@ -4,13 +4,13 @@ A hands-off home media server. Someone asks for a movie or a show, and a few min
 
 What makes it "perfect" is not the apps (everyone uses the same ones) but the **glue around them**:
 
-- 🔁 Downloads that stall are **replaced automatically** with a different release.
-- 🔧 Import problems (wrong episode, fake file with no audio, already-have-it) are **fixed automatically**; the few that can't be fixed send you a Discord message that says *exactly* what is wrong.
-- 💽 If a disk drops out, downloads **stop instead of wrecking the library**, and everything recovers by itself when the disk is back.
-- ⚡ After a power cut, **Jellyfin comes up first**, the rest follows in waves.
-- 📂 Shows are **sorted into Anime / Cartoons / TV** libraries by themselves.
-- ✅ Requests that are already available are **closed automatically**.
-- 🌙 Optional: the server **sleeps at night** and wakes up by itself in the morning.
+- **Stalled downloads are replaced automatically** with a different release.
+- **Import problems are fixed automatically** (wrong episode, fake file with no audio, already-have-it); the few that can't be fixed send you a Discord message that says *exactly* what is wrong.
+- **A missing disk stops downloads instead of wrecking the library**, and everything recovers by itself when the disk is back.
+- **Jellyfin comes up first after a power cut**, with the rest following in waves.
+- **Shows sort themselves** into Anime / Cartoons / TV libraries.
+- **Requests that are already available close automatically.**
+- **Optional night sleep**: the server sleeps at night and wakes itself in the morning.
 
 ---
 
@@ -76,7 +76,7 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 | Homepage | 3000 | Dashboard with every app on one page |
 | Uptime Kuma | 3001 | Pings everything, tells you when something is down |
 
-> ⚖️ Only download what you have the right to. The automation works the same whatever your indexers are.
+> **Note:** Only download what you have the right to. The automation works the same whatever your indexers are.
 
 ---
 
@@ -85,7 +85,7 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 Nothing special. The original runs on an old office PC:
 
 - **CPU:** any Intel with Quick Sync (3rd gen i5 or newer) or a modern AMD with a GPU. Intel's built-in GPU transcodes video for phones and slow connections almost for free.
-  - ⚠️ Older Intel chips (before ~7th gen) **can't hardware-decode HEVC/x265**. That's why this setup *prefers x264 releases* (see [7.4](#74-sonarr)). On a newer CPU you can drop that preference.
+  - **Note:** older Intel chips (before ~7th gen) **can't hardware-decode HEVC/x265**. That's why this setup *prefers x264 releases* (see [7.4](#74-sonarr)). On a newer CPU you can drop that preference.
 - **RAM:** 8 GB is plenty.
 - **System disk:** an SSD for the OS, Docker and app configs (`APPDATA`) makes everything snappier. On a spinning disk it works, Jellyfin just takes longer to start after a reboot (that's what the staggered start fixes).
 - **Media disks:** as many as you like, any sizes, mixed. They're pooled into one big folder.
@@ -118,7 +118,7 @@ mergerfs shows several disks as **one folder** (`/mnt/media`). Each file lives w
 
 ### 4.1 Format and mount each media disk
 
-⚠️ This **erases** the disks. Check the names with `lsblk` first: don't format your system disk.
+**Warning:** this **erases** the disks. Check the names with `lsblk` first: don't format your system disk.
 
 ```bash
 lsblk -o NAME,SIZE,MODEL,MOUNTPOINT
@@ -145,7 +145,7 @@ Why these options:
 | Option | Why |
 |---|---|
 | `nofail` | A dead disk doesn't stop the server from booting |
-| `category.create=mfs` | New files go to the disk with the **most free space**. ⚠️ **Don't use `epmfs`** (the old default). With it, a hardlink from Downloads into the library fails across disks, and Sonarr/Radarr silently **copy** instead. That doubles the space every download takes. |
+| `category.create=mfs` | New files go to the disk with the **most free space**. **Don't use `epmfs`** (the old default) — with it, a hardlink from Downloads into the library fails across disks, and Sonarr/Radarr silently **copy** instead. That doubles the space every download takes. |
 | `minfreespace=20G` | Stop writing to a disk when it's down to 20 GB |
 | `moveonenospc=true` | If a disk fills up mid-write, move the file to another disk instead of failing |
 | `x-systemd.requires-mounts-for` | Only mount the pool once every disk is mounted |
@@ -220,11 +220,11 @@ Inside Docker the apps talk to each other **by container name** (`http://sonarr:
 
 1. First login: user `admin`, temporary password from `docker logs qbittorrent 2>&1 | grep -i password`. Set a real password under **Tools → Options → Web UI**.
 2. **Web UI** tab, Authentication:
-   - ✅ *Bypass authentication for clients on localhost*
-   - ✅ *Bypass authentication for clients in whitelisted IP subnets*: `172.16.0.0/12`. That's Docker's internal network, so Sonarr/Radarr and the scripts get in without a password. Your phone or laptop still needs it.
+   - [x] *Bypass authentication for clients on localhost*
+   - [x] *Bypass authentication for clients in whitelisted IP subnets*: `172.16.0.0/12`. That's Docker's internal network, so Sonarr/Radarr and the scripts get in without a password. Your phone or laptop still needs it.
 3. **Downloads** tab:
    - Default Save Path: `/data/Downloads/complete`
-   - ✅ Keep incomplete torrents in: `/data/Downloads/incomplete`
+   - [x] Keep incomplete torrents in: `/data/Downloads/incomplete`
 4. **Speed** tab: all limits `0` (unlimited). Optionally use the alternative-speed schedule if downloads slow your evening streaming.
 5. **BitTorrent** tab: untick *Torrent Queueing* (otherwise it only downloads 3-5 at a time) and leave seeding limits off.
 6. **Connection**: listening port `6881`. Forward TCP+UDP 6881 to the server in your router for better speeds (optional).
@@ -251,8 +251,8 @@ Do this in both (`:8989` and `:7878`):
 
 1. **Settings → General**: set a login (Forms). Note the **API Key** and put it in `.env` (`SONARR_API_KEY` / `RADARR_API_KEY`).
 2. **Settings → Media Management** (click *Show Advanced*):
-   - ✅ Rename Episodes / Rename Movies
-   - ✅ *Use Hardlinks instead of Copy*  ← the important one
+   - [x] Rename Episodes / Rename Movies
+   - [x] *Use Hardlinks instead of Copy* — the important one
    - Root Folders: Sonarr `/data/TV`, `/data/Anime`, `/data/Cartoons`. Radarr: `/data/Movies`.
 3. **Settings → Download Clients → + → qBittorrent**: Host `qbittorrent`, Port `8080`, Category `tv` (Sonarr) / `movies` (Radarr). Test → Save. No remote path mapping is needed thanks to the shared `/data`.
 4. **Settings → Profiles**: to keep things hands-off, **don't use size limits** (they cause more failed grabs than they save) and leave *Upgrades Allowed* off. Otherwise Sonarr keeps replacing files you already have.
@@ -285,7 +285,7 @@ The stuck-download script ([section 8](#8-install-the-automation)) moves a show 
 
 ### 7.5 Lidarr (optional, `:8686`)
 
-Root folder `/data/Music`, download client qBittorrent with category `music`. **Settings → Media Management → ✅ Rename Tracks**. Without it, albums stay in messy torrent-named folders. A good format:
+Root folder `/data/Music`, download client qBittorrent with category `music`. **Settings → Media Management**: enable *Rename Tracks*. Without it, albums stay in messy torrent-named folders. A good format:
 `{Album Title} ({Release Year})/{Artist Name} - {Album Title} - {track:00} - {Track Title}`
 
 ### 7.6 Jellyfin (`:8096`)
@@ -304,7 +304,7 @@ Root folder `/data/Music`, download client qBittorrent with category `music`. **
 3. **Dashboard → Playback → Transcoding**:
    - Hardware acceleration: **Video Acceleration API (VAAPI)** (Intel/AMD), device `/dev/dri/renderD128`
    - Tick only the codecs your GPU can decode (old Intel: H264, MPEG2, VC1. Newer: also HEVC, VP9).
-   - ✅ *Enable hardware encoding*
+   - [x] *Enable hardware encoding*
 4. **Dashboard → Networking**: *LAN networks* = your home subnet (e.g. `192.168.1.0/24`). Everyone else counts as remote, and the *Remote client bitrate limit* (**Dashboard → Playback → Streaming**, e.g. 6 Mbps) stops one remote viewer from eating your upload.
 5. **Dashboard → API Keys → +**: name it `homepage`, put it in `.env` as `JELLYFIN_API_KEY`.
 6. Users: create one per person. Untick *Allow media deletion* for everyone except you.
@@ -314,9 +314,9 @@ Root folder `/data/Music`, download client qBittorrent with category `music`. **
 1. Choose **Jellyfin**, URL `http://host.docker.internal:8096`, sign in with your Jellyfin admin.
 2. Sync libraries and tick Movies / Shows / Anime / Cartoons.
 3. **Settings → Services**:
-   - **Radarr**: Hostname `radarr`, port `7878`, API key, Quality profile *HD-1080p*, Root folder `/data/Movies`, ✅ Default server.
-   - **Sonarr**: Hostname `sonarr`, port `8989`, Root folder `/data/TV`, **Anime root folder `/data/Anime`**, ✅ Season folders, ✅ Default server.
-4. **Settings → Users**: Default permissions → ✅ *Auto-Approve* (Movies + Series). Requests go straight to Sonarr/Radarr, nobody waits for you to click "approve". Also import your Jellyfin users and give them *Auto-Approve*.
+   - **Radarr**: Hostname `radarr`, port `7878`, API key, Quality profile *HD-1080p*, Root folder `/data/Movies`; set as default server.
+   - **Sonarr**: Hostname `sonarr`, port `8989`, Root folder `/data/TV`, **Anime root folder `/data/Anime`**; enable Season folders and set as default server.
+4. **Settings → Users**: Default permissions → enable *Auto-Approve* (Movies + Series). Requests go straight to Sonarr/Radarr, nobody waits for you to click "approve". Also import your Jellyfin users and give them *Auto-Approve*.
 5. **Settings → General → API Key** → put it in `.env` as `SEERR_API_KEY`.
 
 Now try it: request a movie in Seerr and watch it go Radarr → qBittorrent → Jellyfin.
@@ -359,19 +359,19 @@ ls ~/.local/state/media-server/                      # script logs + state
 1. In Discord: your server → **Server Settings → Integrations → Webhooks → New Webhook** → choose a channel → **Copy Webhook URL**.
 2. Put it in `.env` as `DISCORD_WEBHOOK_URL=...` (the scripts use it from now on).
 3. In the apps (**Settings → Connect → + → Discord**, paste the same URL). Keep them short so you actually read them:
-   - **Sonarr**: ✅ On Import Complete, ✅ On Health Issue. ❌ On Manual Interaction Required (the script does this much better). ❌ On Grab / Upgrade / Rename. Import fields: *Quality*, *Size*.
-   - **Radarr**: ✅ On File Import, ✅ On Health Issue. Same ❌ list.
-   - **Prowlarr**: ✅ On Health Issue only.
+   - **Sonarr**: enable *On Import Complete* and *On Health Issue*. Leave off *On Manual Interaction Required* (the script does this much better) and *On Grab / Upgrade / Rename*. Import fields: *Quality*, *Size*.
+   - **Radarr**: enable *On File Import* and *On Health Issue*. Leave the same notifications off.
+   - **Prowlarr**: enable *On Health Issue* only.
    - **Uptime Kuma**: add the webhook as a notification, *message format: minimalist*.
 
 What you'll see:
 
 ```
-📺 Sonarr: Imported  The Office S03E05 · WEBDL-1080p · 1.1 GB
-🔁 Replacing stuck/failed downloads with a different release: Some Show (3)
-🔧 Sonarr: Some Show S02E05: download was the wrong episode, removed + blocklisted, searching for the right one.
-⚠️ Sonarr: Waiting for manual import  ·  Why: …  ·  What it means: …
-💽 Media disk missing (not mounted: /mnt/disk2). Downloads stopped until it is back.
+Sonarr: Imported  The Office S03E05 · WEBDL-1080p · 1.1 GB
+Replacing stuck/failed downloads with a different release: Some Show (3)
+Sonarr: Some Show S02E05: download was the wrong episode, removed + blocklisted, searching for the right one.
+Sonarr: Waiting for manual import  ·  Why: …  ·  What it means: …
+Media disk missing (not mounted: /mnt/disk2). Downloads stopped until it is back.
 ```
 
 ---

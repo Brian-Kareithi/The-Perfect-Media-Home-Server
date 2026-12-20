@@ -63,4 +63,4 @@ for rid, title in cancel:
         call(f"{SEERR}request/{rid}", SK, "DELETE")
 
 if cancel and not DRY:
-    discord("✅ Cancelled Seerr requests already available: " + ", ".join(t for _, t in cancel))
+    discord("Cancelled Seerr requests already available: " + ", ".join(t for _, t in cancel))

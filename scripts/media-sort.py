@@ -88,4 +88,4 @@ for s in call("series"):
     moved.append(f"{s['title']} → {target}")
 
 if moved and not DRY:
-    discord("📂 Sorted into Jellyfin libraries: " + ", ".join(moved))
+    discord("Sorted into Jellyfin libraries: " + ", ".join(moved))

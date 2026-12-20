@@ -50,13 +50,13 @@ if [ "$MODE" = boot ]; then
   start=$(( $(mins "$SLEEP_AT") - 10 ))   # night window: 10 min before SLEEP_AT ...
   end=$(( $(mins "$WAKE_AT") - 30 ))      # ... until 30 min before WAKE_AT (wraps midnight)
   if [ "$now" -lt "$start" ] && [ "$now" -ge "$end" ]; then exit 0; fi
-  notify "🌙 Server came on during the night ($(TZ=$TZN date +%H:%M)), probably after a power cut. Going back to sleep in 10 minutes until $WAKE_AT. To keep it on: touch ~/.night-sleep-skip" 30
+  notify "Server came on during the night ($(TZ=$TZN date +%H:%M)), probably after a power cut. Going back to sleep in 10 minutes until $WAKE_AT. To keep it on: touch ~/.night-sleep-skip" 30
 else
-  if [ -e "$SKIP" ]; then rm -f "$SKIP"; notify "☀️ Night sleep skipped tonight, server stays on."; exit 0; fi
-  notify "🌙 Server going to sleep in 10 minutes (wakes at $WAKE_AT). To keep it on tonight: touch ~/.night-sleep-skip"
+  if [ -e "$SKIP" ]; then rm -f "$SKIP"; notify "Night sleep skipped tonight, server stays on."; exit 0; fi
+  notify "Server going to sleep in 10 minutes (wakes at $WAKE_AT). To keep it on tonight: touch ~/.night-sleep-skip"
 fi
 sleep 600
-if [ -e "$SKIP" ]; then rm -f "$SKIP"; notify "☀️ Night sleep cancelled, server stays on."; exit 0; fi
+if [ -e "$SKIP" ]; then rm -f "$SKIP"; notify "Night sleep cancelled, server stays on."; exit 0; fi
 
 # Someone watching? Wait for them (needs JELLYFIN_API_KEY in .env).
 if [ -n "$JKEY" ]; then
@@ -66,14 +66,14 @@ if [ -n "$JKEY" ]; then
 try: print(sum(1 for s in json.load(sys.stdin) if s.get("NowPlayingItem") and not s.get("PlayState",{}).get("IsPaused")))
 except Exception: print(0)')
     [ "${n:-0}" -eq 0 ] && break
-    [ "$i" -eq 1 ] && notify "🎬 Someone is watching Jellyfin: sleep postponed (checking every 5 min, max 1 hour)."
+    [ "$i" -eq 1 ] && notify "Someone is watching Jellyfin: sleep postponed (checking every 5 min, max 1 hour)."
     sleep 300
   done
 fi
 
 wake=$(next_wake)
 if [ $(( wake - $(date +%s) )) -gt $(( 12 * 3600 )) ]; then log "too close to morning, staying up"; exit 0; fi
-notify "😴 Server is going to sleep now. Back at $(hm "$wake")." 3
+notify "Server is going to sleep now. Back at $(hm "$wake")." 3
 log "sleeping, wake at $(TZ=$TZN date -d @"$wake" '+%F %T')"
 if [ -n "$IFACE" ]; then   # allow Wake-on-LAN (magic packet) as a manual way to wake it
   ethtool -s "$IFACE" wol g 2>/dev/null
@@ -81,13 +81,13 @@ if [ -n "$IFACE" ]; then   # allow Wake-on-LAN (magic packet) as a manual way to
 fi
 sync
 if ! rtcwake -m mem -t "$wake" >> "$LOG" 2>&1; then
-  log "rtcwake failed"; notify "⚠️ Night sleep failed (suspend did not work). Server stays on."; exit 1
+  log "rtcwake failed"; notify "Night sleep failed (suspend did not work). Server stays on."; exit 1
 fi
 
 early=$(( wake - $(date +%s) ))
 for i in $(seq 1 60); do ping -c1 -W2 1.1.1.1 >/dev/null 2>&1 && break; sleep 2; done
 if [ "$early" -gt 120 ]; then
-  notify "☀️ Server woken early at $(TZ=$TZN date +%H:%M). It stays on until tonight." 30
+  notify "Server woken early at $(TZ=$TZN date +%H:%M). It stays on until tonight." 30
 else
-  notify "☀️ Server is awake. Jellyfin, downloads and everything else are back." 30
+  notify "Server is awake. Jellyfin, downloads and everything else are back." 30
 fi

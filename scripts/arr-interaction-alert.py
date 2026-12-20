@@ -5,7 +5,7 @@ Sonarr's built-in "Manual Interaction Required" Discord message only names the
 release. This reads the queue (importBlocked / importPending / failedPending with a
 warning or error) and posts WHAT is wrong: which show/episodes, the release, the
 reason Sonarr gave per file, and a plain-English hint on what to do.
-AUTO-FIX first (short "🔧" Discord line instead of an alert):
+AUTO-FIX first (a short Discord line instead of a full alert):
   broken/fake (no audio, sample, rar, no video, failed) -> remove+blocklist+search
   wrong episode (release numbering mismatch)           -> remove+blocklist+search missing
   already in library / not an upgrade                  -> drop from queue, keep seeding, search missing
@@ -116,7 +116,7 @@ def build(app, recs):
 
     state_txt = {"importBlocked": "Import blocked", "importPending": "Waiting for manual import",
                  "failedPending": "Download failed"}.get(state, state)
-    msg = (f"⚠️ **{app}: {state_txt}** ({status})\n**{what}**\nRelease: `{title[:150]}`\n"
+    msg = (f"**{app}: {state_txt}** ({status})\n**{what}**\nRelease: `{title[:150]}`\n"
            f"Client: {r.get('downloadClient', '?')} · {r.get('protocol', '')}\n"
            f"**Why:**\n" + "\n".join(lines[:12]))
     if len(lines) > 12:
@@ -194,24 +194,24 @@ def autofix(app, base, key, rs):
     if r.get("trackedDownloadState") == "failedPending" or any(b in blob for b in BAD_RELEASE) \
             or "sample" in msgs:
         if DRY:
-            return f"🔧 {app}: {name}: broken/fake release → remove + blocklist + search again"
+            return f"{app}: {name}: broken/fake release -> remove + blocklist + search again"
         remove(base, key, rs, True, True)
         search(app, base, key, rs, only_missing=False)
-        return f"🔧 {app}: **{name}**: release was broken/fake, removed + blocklisted, searching for another."
+        return f"{app}: **{name}**: release was broken/fake, removed + blocklisted, searching for another."
     if any(w in blob for w in WRONG_EP):
         # grabbed for one episode but it's really another (e.g. S19E05 grabbed as S20E05)
         if DRY:
-            return f"🔧 {app}: {name}: wrong episode → remove + blocklist + search again"
+            return f"{app}: {name}: wrong episode -> remove + blocklist + search again"
         remove(base, key, rs, True, True)
         search(app, base, key, rs)
-        return f"🔧 {app}: **{name}**: download was the wrong episode (`{r.get('title', '')[:90]}`), removed + blocklisted, searching for the right one."
+        return f"{app}: **{name}**: download was the wrong episode (`{r.get('title', '')[:90]}`), removed + blocklisted, searching for the right one."
     if "not an upgrade" in blob or "already imported" in blob or all_on_disk(app, base, key, rs):
         if DRY:
-            return f"🔧 {app}: {name}: already in library → drop from queue (keep seeding), search missing"
+            return f"{app}: {name}: already in library -> drop from queue (keep seeding), search missing"
         remove(base, key, rs, False, False)
         n = search(app, base, key, rs)
         extra = f", searching for {n} missing episode(s)" if n else ""
-        return f"🔧 {app}: **{name}**: already in your library, cleared from queue (still seeding){extra}."
+        return f"{app}: **{name}**: already in your library, cleared from queue (still seeding){extra}."
     return None
 
 

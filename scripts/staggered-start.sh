@@ -55,7 +55,7 @@ pool_guard() {
     if (( POOL_STOPPED )); then
       log "media pool back, starting $POOL_DEPENDENT"
       docker start $POOL_DEPENDENT >/dev/null 2>&1
-      discord "✅ Media disks are back. Downloads restarted."
+      discord "Media disks are back. Downloads restarted."
       "$ROOT/scripts/pool-recover.sh"
       POOL_STOPPED=0
     fi
@@ -63,7 +63,7 @@ pool_guard() {
     log "media pool problem ($why), stopping $POOL_DEPENDENT"
     docker stop $POOL_DEPENDENT >/dev/null 2>&1
     touch "$STATE_DIR/pool-recover-pending"     # pool-recover.sh runs once the disk is back
-    discord "💽 Media disk missing ($why). Downloads stopped until it is back. Check the drive and its cable."
+    discord "Media disk missing ($why). Downloads stopped until it is back. Check the drive and its cable."
     POOL_STOPPED=1
   fi
 }
