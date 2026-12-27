@@ -6,7 +6,7 @@ release. This reads the queue (importBlocked / importPending / failedPending wit
 warning or error) and posts WHAT is wrong: which show/episodes, the release, the
 reason Sonarr gave per file, and a plain-English hint on what to do.
 AUTO-FIX first (a short Discord line instead of a full alert):
-  broken/fake (no audio, sample, rar, no video, failed) -> remove+blocklist+search
+  broken/fake (no audio, sample, rar, no video, program in a zip, failed) -> remove+blocklist+search
   wrong episode (release numbering mismatch)           -> remove+blocklist+search missing
   already in library / not an upgrade                  -> drop from queue, keep seeding, search missing
   TBA title                                            -> quiet, resolves itself
@@ -15,6 +15,7 @@ Usage: arr-interaction-alert.py [--dry-run] [--no-fix]
 """
 import hashlib, json, sys
 from common import (STATE_DIR, ENV, api_key, http, discord, require_pool)
+from fake_check import is_fake
 
 require_pool()   # media disk missing: the queue would be full of bogus errors
 
@@ -182,6 +183,21 @@ def all_on_disk(app, base, key, rs):
     return bool(mid) and call(f"{base}movie/{mid}", key).get("hasFile")
 
 
+def widen_to_any(app, base, key, rs):
+    """Broken/fake releases fall back to the "Any" profile, like stuck downloads do."""
+    kind, eid = ("series", rs[0].get("seriesId")) if app == "Sonarr" else ("movie", rs[0].get("movieId"))
+    if not eid:
+        return
+    try:
+        anyp = [p["id"] for p in call(base + "qualityprofile", key) if p["name"] == "Any"]
+        e = call(f"{base}{kind}/{eid}", key)
+        if anyp and e["qualityProfileId"] != anyp[0]:
+            e["qualityProfileId"] = anyp[0]
+            call(f"{base}{kind}/{eid}", key, "PUT", e)
+    except Exception as ex:
+        print(f"{app} {kind} {eid}: widen failed: {ex}", file=sys.stderr)
+
+
 def autofix(app, base, key, rs):
     """Return a short Discord line if handled, None to fall back to the detailed alert."""
     r = rs[0]
@@ -192,12 +208,13 @@ def autofix(app, base, key, rs):
         return ""  # resolves itself once TheTVDB has a title: stay quiet
     msgs = [m.strip().lower() for sm in r.get("statusMessages") or [] for m in sm.get("messages") or []]
     if r.get("trackedDownloadState") == "failedPending" or any(b in blob for b in BAD_RELEASE) \
-            or "sample" in msgs:
+            or "sample" in msgs or ("unsupported extension" in blob and is_fake(r.get("downloadId") or "")):
         if DRY:
-            return f"{app}: {name}: broken/fake release -> remove + blocklist + search again"
+            return f"{app}: {name}: broken/fake release -> quality Any + remove + blocklist + search again"
+        widen_to_any(app, base, key, rs)
         remove(base, key, rs, True, True)
         search(app, base, key, rs, only_missing=False)
-        return f"{app}: **{name}**: release was broken/fake, removed + blocklisted, searching for another."
+        return f"{app}: **{name}**: release was broken/fake, removed + blocklisted, quality set to Any, searching for another."
     if any(w in blob for w in WRONG_EP):
         # grabbed for one episode but it's really another (e.g. S19E05 grabbed as S20E05)
         if DRY:
