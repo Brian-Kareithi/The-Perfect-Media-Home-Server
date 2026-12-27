@@ -23,6 +23,7 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 |---|---|
 | **Self-healing downloads** | A stalled or failed download is swapped for a different release — automatically. |
 | **Self-fixing imports** | Wrong episode, fake file, already-have-it: fixed automatically. What can't be fixed still gets a Discord message that says *exactly* what's wrong. |
+| **Fake-release blocking** | Malware posing as an episode, and "releases" of things that aren't out yet, are removed and blocklisted. |
 | **Disk-loss protection** | A missing disk halts downloads instead of wrecking the library, and the pool recovers itself the moment the disk reappears. |
 | **Fast boot** | Jellyfin comes up first after a power cut. Everything else follows behind it, in waves. |
 | **Auto-sorting** | Shows sort themselves into Anime / Cartoons / TV — no manual moving, ever. |
@@ -272,6 +273,7 @@ The categories `tv`, `movies` and `music` are created by Sonarr, Radarr and Lida
 4. **Settings → Apps → Sync Profiles → Standard**: Minimum Seeders `5`. Dead torrents with 0-2 seeds are never grabbed in the first place.
 5. **Indexers → Add Indexer**: add the public indexers that work in your country, plus an anime one (e.g. Nyaa) if you watch anime. If an indexer fails with a Cloudflare error, edit it and add the tag `flaresolverr`.
    - Test each one. Remove any that keep failing or are very slow: one slow indexer slows *every* search.
+   - **Set priorities** (edit the indexer → show advanced → *Indexer Priority*, 1-50, **lowest wins**). It decides between releases of equal quality and score. Specialised sites (EZTV, YTS, Nyaa, SubsPlease) around 10, general ones at the default 25, sites that keep giving you fakes at 45. After a few weeks, adjust by which indexers' grabs actually import (**Activity → History** in Sonarr/Radarr).
    - Prowlarr pushes them to Sonarr/Radarr by itself (Full Sync).
 
 ### 7.3 Common settings for Sonarr **and** Radarr
@@ -285,6 +287,10 @@ Do this in both (`:8989` and `:7878`):
    - Root Folders: Sonarr `/data/TV`, `/data/Anime`, `/data/Cartoons`. Radarr: `/data/Movies`.
 3. **Settings → Download Clients → + → qBittorrent**: Host `qbittorrent`, Port `8080`, Category `tv` (Sonarr) / `movies` (Radarr). Test → Save. No remote path mapping is needed thanks to the shared `/data`.
 4. **Settings → Profiles**: to keep things hands-off, **don't use size limits** (they cause more failed grabs than they save) and leave *Upgrades Allowed* off. Otherwise Sonarr keeps replacing files you already have.
+
+#### Fail dangerous downloads
+
+**Settings → Indexers** → open each indexer → show advanced → **Fail Downloads**: tick *Executables* and *Potentially Dangerous*. A download containing a program is then treated as failed and replaced, instead of waiting for you. Programs hidden inside a zip are caught by the scripts in [section 8](#8-install-the-automation).
 
 #### Custom formats (the "taste" of the server)
 
@@ -361,12 +367,13 @@ cd ~/media-server
 sudo loginctl enable-linger $USER      # if install.sh tells you to
 ```
 
-It installs five cron jobs and one service. Everything below logs to `STATE_DIR` and posts to Discord. Every script checks the disks first ([`pool-ok`](scripts/pool-ok)) and does nothing if one is missing. Most take `--dry-run`, to show what they *would* do.
+It installs six cron jobs and one service. Everything below logs to `STATE_DIR` and posts to Discord. Every script checks the disks first ([`pool-ok`](scripts/pool-ok)) and does nothing if one is missing. Most take `--dry-run`, to show what they *would* do.
 
 | Script | When | What it does |
 |---|---|---|
-| [`stuck-torrent-replacer.py`](scripts/stuck-torrent-replacer.py) | hourly | A download with **no progress for 5 h** (`STUCK_HOURS`) or in an error state is removed and **blocklisted** through Sonarr/Radarr/Lidarr. They immediately grab a *different* release, and the item moves to the *Any* profile so a seeded release is accepted. Torrents you added by hand are never deleted, you just get one alert. Extra flags: `--hours=N`, `--dead-only` (only torrents with 0 seeds and 0 speed). |
-| [`arr-interaction-alert.py`](scripts/arr-interaction-alert.py) | every 10 min | Reads the Sonarr/Radarr queue for downloads that can't import, and **fixes what it can**: fake/broken releases (no audio, sample, RAR, no video) → remove + blocklist + search again. Wrong episode grabbed → remove + blocklist + search the right one. Already in the library → drop from queue (keeps seeding) + search anything missing. Title still "TBA" → wait quietly. Everything else → a **detailed** Discord message: show + episodes, release, the reason for each file, what it means and what to click. `--no-fix` to only alert. |
+| [`stuck-torrent-replacer.py`](scripts/stuck-torrent-replacer.py) | hourly | A download with **no progress for 5 h** (`STUCK_HOURS`) or in an error state, or that is really a **program posing as a video** (bare or in a zip), is removed and **blocklisted** through Sonarr/Radarr/Lidarr. They immediately grab a *different* release, and the item moves to the *Any* profile so a seeded release is accepted. Torrents you added by hand are never deleted, you just get one alert. Extra flags: `--hours=N`, `--dead-only` (only torrents with 0 seeds and 0 speed). |
+| [`arr-interaction-alert.py`](scripts/arr-interaction-alert.py) | every 10 min | Reads the Sonarr/Radarr queue for downloads that can't import, and **fixes what it can**: fake/broken releases (no audio, sample, RAR, no video, program in a zip) → *Any* profile + remove + blocklist + search again. Wrong episode grabbed → remove + blocklist + search the right one. Already in the library → drop from queue (keeps seeding) + search anything missing. Title still "TBA" → wait quietly. Everything else → a **detailed** Discord message: show + episodes, release, the reason for each file, what it means and what to click. `--no-fix` to only alert. |
+| [`unreleased-guard.py`](scripts/unreleased-guard.py) | every 10 min | Anything "available" before it is out is a fake. **Movies** without a digital/disc release yet: downloads and files are removed + blocklisted, and the movie is paused (tag `awaiting-release`) until the real release date, then searched automatically. **Episodes** airing more than 12 h from now: the download is removed + blocklisted. |
 | [`media-sort.py`](scripts/media-sort.py) | hourly | Moves shows from TV into **Anime** (type anime / genre Anime / Japanese animation) or **Cartoons** (genre Animation). It renames on each disk (instant, hardlinks survive) and updates Sonarr's path. |
 | [`seerr-cancel-available.py`](scripts/seerr-cancel-available.py) | hourly | Closes Seerr requests whose movie or seasons are already fully on disk, so the request list stays clean. |
 | [`arr-missing-search.sh`](scripts/arr-missing-search.sh) | daily 06:00 | "Search all missing" in Sonarr and Radarr, for releases that appeared after the first search. |
@@ -480,7 +487,9 @@ Things that went wrong on the original server, so they don't go wrong on yours:
 | Server load goes through the roof after a big re-search | FlareSolverr opens a headless Chrome per Cloudflare request. `docker restart flaresolverr` and it calms down. Avoid giving the `flaresolverr` tag to indexers that don't need it. |
 | qBittorrent answers 409 when Sonarr sends a torrent | The same torrent (same hash) is already in qBittorrent, maybe under another category. Remove the old one. |
 | Sonarr: "manual interaction required" | `arr-interaction-alert.py` fixes most of these. For the rest, its Discord message says why. Also check the torrent's files in qBittorrent: files set to *Do not download* make a pack "incomplete". |
-| Release had `.exe` / `.lnk` files | Fake. The alert script blocklists releases with no video. Never run anything from a download. |
+| Release had `.exe` / `.lnk` files, or is a `.zip` | Fake, usually malware. Often a new episode with a huge seeder count, sometimes with a small "readme" video beside the program. The scripts remove and blocklist these. Never run anything from a download. |
+| Removed a fake and Sonarr grabbed another one | Marking a download as failed starts a new search straight away. Remove it from **Activity → Queue** with *Blocklist* and without searching again, then pick a release yourself with *Interactive Search*. |
+| Disks fill up although the library is small | Seeding torrents whose library file was replaced or deleted still use space. Compare `du -sh /mnt/media/*`, and remove old torrents **with their files** in qBittorrent. |
 | Discord webhook returns 403 from a script | Discord blocks Python's default User-Agent. The scripts send their own (see `common.py`). |
 | Pasted a magnet and it's stuck at 0% | Its trackers are often dead. In qBittorrent: right-click → *Edit trackers*, add a few live public trackers (search "newTrackon"). |
 
@@ -514,8 +523,10 @@ The media itself is replaceable (it can be re-downloaded). `APPDATA` is your wat
 │   ├── pool-ok               "are all media disks mounted?"
 │   ├── staggered-start.sh    boot order + watchdog + disk guard (service)
 │   ├── pool-recover.sh       clean-up after a disk came back
+│   ├── fake_check.py         spots programs posing as videos
 │   ├── stuck-torrent-replacer.py
 │   ├── arr-interaction-alert.py
+│   ├── unreleased-guard.py
 │   ├── media-sort.py
 │   ├── seerr-cancel-available.py
 │   ├── arr-missing-search.sh
