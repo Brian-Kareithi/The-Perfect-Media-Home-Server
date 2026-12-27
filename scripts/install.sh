@@ -20,6 +20,7 @@ L=$STATE_DIR
   echo "0 6 * * *    $S/arr-missing-search.sh $TAG: daily search for anything still missing"
   echo "0 * * * *    $S/stuck-torrent-replacer.py >> $L/stuck-torrent-replacer.log 2>&1 $TAG: replace stuck downloads"
   echo "*/10 * * * * $S/arr-interaction-alert.py >> $L/arr-interaction-alert.log 2>&1 $TAG: auto-fix import problems, alert the rest"
+  echo "*/10 * * * * $S/unreleased-guard.py >> $L/unreleased-guard.log 2>&1 $TAG: block fakes of movies and episodes that are not out yet"
   echo "15 * * * *   $S/media-sort.py >> $L/media-sort.log 2>&1 $TAG: sort shows into Anime / Cartoons / TV"
   echo "30 * * * *   $S/seerr-cancel-available.py >> $L/seerr-cancel.log 2>&1 $TAG: close requests that are already available"
 } | crontab -
