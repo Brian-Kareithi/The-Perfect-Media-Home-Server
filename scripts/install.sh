@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the automation: cron jobs + the staggered-start user service.
+# Installs the automation: cron jobs, the staggered-start service and the daily health check.
 # Run as your normal user (NOT with sudo) from inside the repo:
 #     ./scripts/install.sh
 # Re-running is safe: old entries from this repo are replaced, not duplicated.
@@ -9,7 +9,9 @@ S=$ROOT/scripts
 [[ -f $ROOT/.env ]] || { echo "Create $ROOT/.env first (cp .env.example .env)"; exit 1; }
 STATE_DIR=$(grep -m1 '^STATE_DIR=' "$ROOT/.env" | cut -d= -f2- | tr -d "\"'")
 STATE_DIR=${STATE_DIR:-$HOME/.local/state/media-server}
-mkdir -p "$STATE_DIR"
+mkdir -p "$STATE_DIR"/{power,night-sleep}
+TZN=$(grep -m1 '^TZ=' "$ROOT/.env" | cut -d= -f2- | tr -d "\"'")
+TZN=${TZN:-UTC}
 chmod +x "$S"/*.sh "$S"/*.py "$S"/pool-ok
 
 # --- cron ------------------------------------------------------------------
@@ -17,7 +19,7 @@ TAG="# media-server"
 L=$STATE_DIR
 {
   crontab -l 2>/dev/null | grep -v "$TAG" || true
-  echo "0 6 * * *    $S/arr-missing-search.sh $TAG: daily search for anything still missing"
+  echo "0 9 * * *    $S/arr-missing-search.sh $TAG: daily search for anything still missing"
   echo "0 * * * *    $S/stuck-torrent-replacer.py >> $L/stuck-torrent-replacer.log 2>&1 $TAG: replace stuck downloads"
   echo "*/10 * * * * $S/arr-interaction-alert.py >> $L/arr-interaction-alert.log 2>&1 $TAG: auto-fix import problems, alert the rest"
   echo "*/10 * * * * $S/unreleased-guard.py >> $L/unreleased-guard.log 2>&1 $TAG: block fakes of movies and episodes that are not out yet"
@@ -41,8 +43,30 @@ RestartSec=30
 [Install]
 WantedBy=default.target
 U
+
+# --- daily health check (a timer, so it still runs if the server was off at 09:30)
+cat > ~/.config/systemd/user/daily-health.service <<U
+[Unit]
+Description=Daily server and script health check (Discord report)
+
+[Service]
+Type=oneshot
+ExecStart=$S/daily-health.py
+TimeoutStartSec=2h
+U
+cat > ~/.config/systemd/user/daily-health.timer <<U
+[Unit]
+Description=Run the daily health check at 09:30
+
+[Timer]
+OnCalendar=*-*-* 09:30:00 $TZN
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+U
 systemctl --user daemon-reload
-systemctl --user enable --now staggered-start.service
+systemctl --user enable --now staggered-start.service daily-health.timer
 echo
 if [[ $(loginctl show-user "$USER" -p Linger --value 2>/dev/null) != yes ]]; then
   echo "IMPORTANT: run this once so the service also starts at boot without you logging in:"

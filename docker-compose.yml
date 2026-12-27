@@ -10,7 +10,7 @@
 # extra space and keeps seeding. That only works because qBittorrent, Sonarr
 # and Radarr all mount the identical path.
 #
-# restart policy: Jellyfin, Homepage and Uptime Kuma start with Docker. The
+# restart policy: Jellyfin, Homepage, Uptime Kuma and powerwatch start with Docker. The
 # rest are started in waves after boot by scripts/staggered-start.sh (it sets
 # their restart policy to "no" itself), so Jellyfin comes up fast after a
 # power cut.
@@ -130,6 +130,7 @@ services:
       HOMEPAGE_VAR_JELLYFIN_KEY: ${JELLYFIN_API_KEY}
       HOMEPAGE_VAR_SONARR_KEY: ${SONARR_API_KEY}
       HOMEPAGE_VAR_RADARR_KEY: ${RADARR_API_KEY}
+      HOMEPAGE_VAR_LIDARR_KEY: ${LIDARR_API_KEY:-}
       HOMEPAGE_VAR_PROWLARR_KEY: ${PROWLARR_API_KEY}
       HOMEPAGE_VAR_SEERR_KEY: ${SEERR_API_KEY}
     volumes:
@@ -159,6 +160,40 @@ services:
     ports: ["3001:3001"]
     cap_add: [NET_RAW]
     extra_hosts: ["host.docker.internal:host-gateway"]
+
+  # ---------------------------------------------------------------- alerts
+  powerwatch:                       # "power is back" on Discord after a power cut
+    image: python:3.13-alpine
+    container_name: powerwatch
+    user: "${PUID}:${PGID}"
+    command: ["python3", "-B", "-u", "/scripts/powerwatch.py"]
+    environment:
+      TZ: ${TZ}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL}
+      HC_PING_URL: ${HC_PING_URL:-}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ${STATE_DIR}/power:/state
+    networks: [media-net]
+    stop_grace_period: 20s          # time to note "this was a normal shutdown"
+    restart: unless-stopped
+
+  # Optional: the page that controls night sleep. Only starts with
+  #   COMPOSE_PROFILES=night-sleep   in .env   (see scripts/install-night-sleep.sh)
+  sleepctl:
+    profiles: [night-sleep]
+    image: python:3.13-alpine
+    container_name: sleepctl
+    user: "${PUID}:${PGID}"
+    command: ["python3", "-B", "-u", "/app/app.py"]
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - ./sleepctl:/app:ro
+      - ${STATE_DIR}/night-sleep:/state
+    networks: [media-net]
+    ports: ["8797:8797"]
+    restart: unless-stopped
 
 networks:
   media-net:
