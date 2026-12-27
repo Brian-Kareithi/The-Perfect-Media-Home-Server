@@ -5,6 +5,8 @@ Stuck  = not finished and no download progress (completed bytes) for HOURS hours
          Covers dead magnets stuck on "downloading metadata" and torrents that
          trickle along without actually advancing.
 Failed = qBittorrent reports error / missingFiles.
+Fake   = a program posing as a video, bare or in a zip (see fake_check.py).
+         Only checked for downloads in a Sonarr/Radarr queue.
 
 If Sonarr/Radarr/Lidarr own it: remove + blocklist via their queue, so they
 search again and grab a DIFFERENT release (the blocklisted one is never reused).
@@ -16,6 +18,7 @@ Usage: stuck-torrent-replacer.py [--dry-run] [--hours=N] [--dead-only]
 """
 import json, os, sys, time
 from common import ENV, STATE_DIR, ARRS, QBIT, http, arr, discord, require_pool
+from fake_check import is_fake
 
 require_pool()   # a media disk is missing: do nothing, or we'd blocklist based on an empty pool
 
@@ -68,6 +71,15 @@ for name in ARRS:
         print(f"{name}: {e}", file=sys.stderr)
         continue
     ids, widen = [], set()
+    if name != "Lidarr":
+        for h in {(i.get("downloadId") or "").upper() for i in q["records"]} - {""} - set(bad):
+            try:
+                why = is_fake(h)
+            except Exception as e:                           # can't check: leave it alone
+                print(f"fake check {h}: {e}", file=sys.stderr)
+                continue
+            if why:
+                bad[h] = untracked[h] = (h, why)
     for item in q["records"]:
         h = (item.get("downloadId") or "").upper()
         if h in bad:
