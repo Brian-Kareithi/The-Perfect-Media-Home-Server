@@ -28,7 +28,10 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 | **Fast boot** | Jellyfin comes up first after a power cut. Everything else follows behind it, in waves. |
 | **Auto-sorting** | Shows sort themselves into Anime / Cartoons / TV — no manual moving, ever. |
 | **Auto-cleanup** | Requests that are already fully available close themselves out. |
-| **Night mode** *(optional)* | The server sleeps at night and wakes itself up in the morning. |
+| **Daily health report** | One message every morning: all good, or exactly what is wrong. Silence means the server itself is down. |
+| **Power-cut alert** | "Power is back", with how long it was out. It knows a power cut from a normal restart. |
+| **Night mode** *(optional)* | The server sleeps at night and wakes itself up in the morning. A web page lets you stay up longer or skip a night. |
+| **Terminal on your phone** *(optional)* | A shell (or Claude Code) in the browser, reachable only over your private Tailscale network. |
 
 ---
 
@@ -99,6 +102,9 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 | qBittorrent | 8080 | The downloader |
 | Homepage | 3000 | Dashboard with every app on one page |
 | Uptime Kuma | 3001 | Pings everything, tells you when something is down |
+| powerwatch | - | Notices power cuts and reports them once the power is back |
+| Night sleep page | 8797 | Change tonight's sleep time (optional) |
+| Web terminal | 7681 | A shell in the browser, tailnet only (optional) |
 
 > **Note:** Only download what you have the right to. The automation works the same whatever your indexers are.
 
@@ -121,7 +127,7 @@ Nothing special. The original runs on an old office PC:
 <h2 align="center" id="3-install-the-os-and-docker">3. Install the OS and Docker</h2>
 <p align="center"><em>The boring part. Done once, never again.</em></p>
 
-Ubuntu Server 24.04 LTS (or Debian 12). During install, enable OpenSSH.
+Ubuntu Server 24.04 LTS or newer (the original runs 26.04), or Debian 12. During install, enable OpenSSH.
 
 ```bash
 sudo apt update && sudo apt full-upgrade -y
@@ -132,6 +138,20 @@ curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker $USER
 # log out and back in, then check:
 docker run --rm hello-world
+```
+
+**Power cuts:** in the BIOS, set *Restore on AC power loss* to **On**, so the server starts by itself when the power returns. After an unclean shutdown Ubuntu may also wait 30 seconds at the boot menu. Skip that wait:
+
+```bash
+echo 'GRUB_RECORDFAIL_TIMEOUT=0' | sudo tee -a /etc/default/grub && sudo update-grub
+```
+
+**Firewall:** if you turn on `ufw`, Jellyfin needs its own rules. It runs on the host network, so even the other containers (Seerr, Homepage) count as outside traffic:
+
+```bash
+sudo ufw allow from 172.16.0.0/12 to any port 8096 proto tcp     # the other containers
+sudo ufw allow from 192.168.1.0/24 to any port 8096 proto tcp    # your home network (use your own subnet)
+sudo ufw allow in on tailscale0                                  # your tailnet (section 11)
 ```
 
 Give the server a **fixed IP** (a DHCP reservation in your router is easiest) so the address never changes.
@@ -183,6 +203,8 @@ sudo systemctl daemon-reload && sudo mount -a
 df -h /mnt/media            # should show the total of all disks
 ```
 
+**Removing a disk:** copy its files to the others first (`rsync -aHAX`, the `H` keeps hardlinks), then take it out of the mergerfs line **and** remove its `x-systemd.requires-mounts-for` **and** its own fstab line. If you forget one, the pool won't mount and the guard keeps the downloads stopped.
+
 Adding a disk later: format it, add its fstab line, add `:/mnt/diskN` to the mergerfs line and a matching `x-systemd.requires-mounts-for`, then reboot.
 
 ### 4.3 Folder layout
@@ -220,6 +242,7 @@ git clone https://github.com/Brian-Kareithi/The-Perfect-Media-Home-Server.git me
 cd media-server
 cp .env.example .env
 nano .env
+mkdir -p ~/.local/state/media-server/{power,night-sleep}     # = STATE_DIR. Do this before starting the stack
 ```
 
 Fill in at least `PUID`, `PGID` (from `id`), `TZ`, `RENDER_GID` / `VIDEO_GID` (from `getent group render video`), `APPDATA`, `MEDIA_POOL`, `STATE_DIR` (replace `YOUR_USER`) and `SYSTEM_DISK` (from `lsblk`). The API keys and the Discord webhook come later, once the apps are running.
@@ -229,7 +252,7 @@ Fill in at least `PUID`, `PGID` (from `id`), `TZ`, `RENDER_GID` / `VIDEO_GID` (f
 ---
 
 <h2 align="center" id="6-start-the-stack">6. Start the stack</h2>
-<p align="center"><em>One command. Ten containers.</em></p>
+<p align="center"><em>One command. Eleven containers.</em></p>
 
 ```bash
 cd ~/media-server
@@ -301,7 +324,7 @@ Do this in both (`:8989` and `:7878`):
 | Prefer x264 | `\b[xh][ .]?264\b\|\bAVC\b` | **+100** |
 | Avoid x265/HEVC | `\b[xh][ .]?265\b\|\bHEVC\b` | **-100** |
 | Avoid AV1 | `\bAV1\b` | **-100** |
-| Block unwanted language (example: Russian dubs) | conditions (any one): *Language* = Russian; *Release Title* `\b(RUS\|Russian\|MVO\|DVO\|AVO)\b` | **-20000** |
+| Block unwanted language (example: Russian dubs) | conditions (any one): *Language* = Russian; *Release Title* `\b(RUS\|Russian\|MVO\|DVO\|AVO)\b`; *Release Title* `[Ѐ-ӿ]` (Cyrillic letters) | **-20000** |
 
 Then in **every quality profile**: set those scores, and set *Minimum Custom Format Score* to **-10000**.
 - x264 wins when there's a choice (old Intel GPUs play it without transcoding on the CPU).
@@ -367,7 +390,7 @@ cd ~/media-server
 sudo loginctl enable-linger $USER      # if install.sh tells you to
 ```
 
-It installs six cron jobs and one service. Everything below logs to `STATE_DIR` and posts to Discord. Every script checks the disks first ([`pool-ok`](scripts/pool-ok)) and does nothing if one is missing. Most take `--dry-run`, to show what they *would* do.
+It installs six cron jobs, the startup service and the daily health check. Everything below logs to `STATE_DIR` and posts to Discord. Every script checks the disks first ([`pool-ok`](scripts/pool-ok)) and does nothing if one is missing. Most take `--dry-run`, to show what they *would* do.
 
 | Script | When | What it does |
 |---|---|---|
@@ -376,14 +399,19 @@ It installs six cron jobs and one service. Everything below logs to `STATE_DIR` 
 | [`unreleased-guard.py`](scripts/unreleased-guard.py) | every 10 min | Anything "available" before it is out is a fake. **Movies** without a digital/disc release yet: downloads and files are removed + blocklisted, and the movie is paused (tag `awaiting-release`) until the real release date, then searched automatically. **Episodes** airing more than 12 h from now: the download is removed + blocklisted. |
 | [`media-sort.py`](scripts/media-sort.py) | hourly | Moves shows from TV into **Anime** (type anime / genre Anime / Japanese animation) or **Cartoons** (genre Animation). It renames on each disk (instant, hardlinks survive) and updates Sonarr's path. |
 | [`seerr-cancel-available.py`](scripts/seerr-cancel-available.py) | hourly | Closes Seerr requests whose movie or seasons are already fully on disk, so the request list stays clean. |
-| [`arr-missing-search.sh`](scripts/arr-missing-search.sh) | daily 06:00 | "Search all missing" in Sonarr and Radarr, for releases that appeared after the first search. |
+| [`arr-missing-search.sh`](scripts/arr-missing-search.sh) | daily 09:00 | "Search all missing" in Sonarr and Radarr, for releases that appeared after the first search. |
 | [`staggered-start.sh`](scripts/staggered-start.sh) | at boot (service) | Starts **Jellyfin first**, waits until it answers, then starts the rest in waves whenever the system disk is quiet. Afterwards it keeps running as a **crash watchdog** and a **disk guard**: a media disk vanishes → downloads stop + Discord alert. It comes back → [`pool-recover.sh`](scripts/pool-recover.sh) restarts the apps, rechecks torrents and rescans the library. |
+| [`daily-health.py`](scripts/daily-health.py) | daily 09:30 | Checks that every app answers, no container is stopped or crash-looping, each job above ran without errors, and that disks, memory and temperature are fine. Posts **one** message either way. It only reports, it never changes anything. `--dry-run` prints the report. |
+
+`powerwatch` ([source](scripts/powerwatch.py)) needs no install, it is part of the stack. It saves a heartbeat every 30 seconds, and after a boot it works out whether the server was shut down normally or lost power. The outages are also logged to `STATE_DIR/power/power-outages.csv`.
 
 Check on them:
 
 ```bash
 crontab -l                                           # the jobs
 systemctl --user status staggered-start              # the service
+systemctl --user list-timers daily-health.timer      # the next health check
+./scripts/daily-health.py --dry-run                  # check everything right now
 journalctl --user -u staggered-start -f              # its log
 ls ~/.local/state/media-server/                      # script logs + state
 ./scripts/stuck-torrent-replacer.py --dry-run        # what would it replace right now?
@@ -395,22 +423,29 @@ ls ~/.local/state/media-server/                      # script logs + state
 <p align="center"><em>Pinged only when it's actually worth your attention.</em></p>
 
 1. In Discord: your server → **Server Settings → Integrations → Webhooks → New Webhook** → choose a channel → **Copy Webhook URL**.
-2. Put it in `.env` as `DISCORD_WEBHOOK_URL=...` (the scripts use it from now on).
+2. Put it in `.env` as `DISCORD_WEBHOOK_URL=...` and run `docker compose up -d` once (for `powerwatch`). The scripts use it from now on. Test it:
+
+   ```bash
+   ./scripts/discord_card.py "[ok] It works. Alerts from the server will look like this."
+   ```
 3. In the apps (**Settings → Connect → + → Discord**, paste the same URL). Keep them short so you actually read them:
    - **Sonarr**: enable *On Import Complete* and *On Health Issue*. Leave off *On Manual Interaction Required* (the script does this much better) and *On Grab / Upgrade / Rename*. Import fields: *Quality*, *Size*.
    - **Radarr**: enable *On File Import* and *On Health Issue*. Leave the same notifications off.
    - **Prowlarr**: enable *On Health Issue* only.
    - **Uptime Kuma**: add the webhook as a notification, *message format: minimalist*.
 
-What you'll see:
+Every alert from the scripts is a small card with an icon, a colour and the logo of the app it is about ([`discord_card.py`](scripts/discord_card.py)). What you'll see:
 
-```
-Sonarr: Imported  The Office S03E05 · WEBDL-1080p · 1.1 GB
-Replacing stuck/failed downloads with a different release: Some Show (3)
-Sonarr: Some Show S02E05: download was the wrong episode, removed + blocklisted, searching for the right one.
-Sonarr: Waiting for manual import  ·  Why: …  ·  What it means: …
-Media disk missing (not mounted: /mnt/disk2). Downloads stopped until it is back.
-```
+| Card | Text |
+|---|---|
+| Replacing stuck/failed downloads with a different release | Some Show (3) |
+| Sonarr: fixed automatically | Some Show S02E05: download was the wrong episode, removed + blocklisted, searching for the right one. |
+| Sonarr: Waiting for manual import | The episode, the release, *why* it is stuck, what that means and what to click |
+| Media disk missing (not mounted: /mnt/disk2) | Downloads stopped until it is back. Check the drive and its cable. |
+| Power is back | Went out ~14:10, back 16:25, down for 2h 15m |
+| Daily check: all good | 11/11 apps responding · 6/6 automatic jobs OK · Media storage 61% full |
+
+**Want to know while the power is still out?** A server without power can't send anything, so something outside the house has to notice. Create a free check on [healthchecks.io](https://healthchecks.io), connect it to Discord there, and put its ping URL in `.env` as `HC_PING_URL`. If you use night sleep, set the check's schedule to your waking hours.
 
 ---
 
@@ -420,15 +455,15 @@ Media disk missing (not mounted: /mnt/disk2). Downloads stopped until it is back
 ### Homepage (`:3000`)
 
 ```bash
-cp homepage/*.yaml homepage/custom.css "$(grep ^APPDATA= .env | cut -d= -f2)/homepage/"
+cp homepage/*.yaml homepage/custom.css homepage/custom.js "$(grep ^APPDATA= .env | cut -d= -f2)/homepage/"
 docker compose up -d homepage
 ```
 
-The cards use the API keys from `.env` (`{{HOMEPAGE_VAR_...}}` in [`homepage/services.yaml`](homepage/services.yaml)), so no keys are written in config files. [`custom.css`](homepage/custom.css) is the light "Ice Glass" theme. Delete it if you prefer Homepage's default look. Edit `widgets.yaml` to put in your own town for the weather.
+The cards use the API keys from `.env` (`{{HOMEPAGE_VAR_...}}` in [`homepage/services.yaml`](homepage/services.yaml)), so no keys are written in config files. [`custom.css`](homepage/custom.css) is the light "Ice Glass" theme, and [`custom.js`](homepage/custom.js) makes the cards open a popup with live details: who is watching what in Jellyfin, every Uptime Kuma monitor, and the free space on each disk (click the storage number at the top). Delete both files if you prefer Homepage's default look. Edit `widgets.yaml` to put in your own town for the weather.
 
 ### Uptime Kuma (`:3001`)
 
-Add an **HTTP** monitor per app (`http://host.docker.internal:8096/health` for Jellyfin, `http://sonarr:8989/ping`, `http://radarr:7878/ping`, `http://seerr:5055`, `http://qbittorrent:8080` ...). Interval 60 s, 3 retries, Discord notification. Expect Jellyfin to show a few minutes of "down" after each reboot while it starts.
+Add an **HTTP** monitor per app (`http://host.docker.internal:8096/health` for Jellyfin, `http://sonarr:8989/ping`, `http://radarr:7878/ping`, `http://seerr:5055`, `http://qbittorrent:8080` ...). Interval 60 s, 3 retries, Discord notification. Then create a **status page** with the slug `media-server` and put all monitors on it: the dashboard card reads it from there. Expect Jellyfin to show a few minutes of "down" after each reboot while it starts.
 
 ---
 
@@ -453,15 +488,37 @@ Apps: the official **Jellyfin** apps (Android, iOS, Android TV, Fire TV, web). W
 
 ### Night sleep
 
-Suspends the server at night and wakes it with the motherboard's RTC alarm. It warns on Discord 10 minutes before, waits if someone is watching (max 1 h), and goes back to sleep if power returns in the middle of the night.
+Suspends the server at night and wakes it with the motherboard's own alarm clock (RTC). It warns on Discord 10 minutes before. If someone is watching, it checks again every 20 minutes, for at most 2 hours. If the power comes back in the middle of the night, it goes back to sleep.
 
 ```bash
-# set SLEEP_AT, WAKE_AT, JELLYFIN_API_KEY (and NET_IFACE for Wake-on-LAN) in .env, then:
+# 1. test it first: this should sleep, and come back by itself after a minute (some boards don't)
+sudo rtcwake -m mem -s 60
+
+# 2. in .env: set SLEEP_AT, WAKE_AT, JELLYFIN_API_KEY (and NET_IFACE for Wake-on-LAN),
+#    and remove the # in front of COMPOSE_PROFILES=night-sleep, then:
 sudo ./scripts/install-night-sleep.sh
-touch ~/.night-sleep-skip      # stay awake tonight (one time)
+docker compose up -d
 ```
 
-Test suspend first (`sudo rtcwake -m mem -s 60` should sleep and come back after a minute). Some boards don't wake correctly.
+Open `http://SERVER-IP:8797` to stay up longer, skip tonight, or sleep in a few minutes. There is a ready-made dashboard card at the bottom of [`homepage/services.yaml`](homepage/services.yaml). From the command line, `touch ~/.night-sleep-skip` skips one night. The page has no login, so keep it on your home network and tailnet.
+
+Everything on the server is offline while it sleeps. That is also why the daily search and health check run at 09:00 and 09:30: if your `WAKE_AT` is later, move them in `scripts/install.sh`.
+
+*Updating from the older version with `night-sleep.sh`?* Run the installer again, it replaces the old timer.
+
+### Terminal on your phone (or Claude Code)
+
+A terminal in the browser, for looking after the server from anywhere. It keeps running when you close the tab, so you can start something on the PC and check it on your phone.
+
+```bash
+sudo apt install -y ttyd tmux && sudo systemctl disable --now ttyd    # the package starts its own copy, turn that off
+./scripts/install-web-terminal.sh            # a normal shell
+./scripts/install-web-terminal.sh claude     # or: open Claude Code right away
+```
+
+It prints the address and where the password is. It listens **only on your Tailscale address** (set up [section 11](#11-watching-from-outside-the-house) first). Whoever gets in can do anything your user can, so never forward this port or put it on Tailscale Funnel.
+
+**If Claude Code asks "Trust this folder?" every time:** phones have no arrow keys, so you can't answer it there. In your *home* folder the answer is only remembered for that one session. In a normal folder it is remembered for good. The terminal therefore opens in this repo's folder: run `cd ~/media-server && claude` once from a PC, choose Yes, and the phone never sees the question.
 
 ### Jellyfin plugins worth adding
 
@@ -487,6 +544,9 @@ Things that went wrong on the original server, so they don't go wrong on yours:
 | Server load goes through the roof after a big re-search | FlareSolverr opens a headless Chrome per Cloudflare request. `docker restart flaresolverr` and it calms down. Avoid giving the `flaresolverr` tag to indexers that don't need it. |
 | qBittorrent answers 409 when Sonarr sends a torrent | The same torrent (same hash) is already in qBittorrent, maybe under another category. Remove the old one. |
 | Sonarr: "manual interaction required" | `arr-interaction-alert.py` fixes most of these. For the rest, its Discord message says why. Also check the torrent's files in qBittorrent: files set to *Do not download* make a pack "incomplete". |
+| Seerr or Homepage can't reach Jellyfin, but your browser can | A firewall. Jellyfin is on the host network, so `ufw` blocks the other containers. See the rules in [section 3](#3-install-the-os-and-docker). |
+| Nothing happens at the time a job should run | The server was asleep or off. Cron does not catch up on missed jobs. `./scripts/daily-health.py --dry-run` names every job that is late or never ran. |
+| A nightly backup or script failed for weeks and nobody noticed | It happened here. That's why `daily-health.py` reports every day, including when all is well. |
 | Release had `.exe` / `.lnk` files, or is a `.zip` | Fake, usually malware. Often a new episode with a huge seeder count, sometimes with a small "readme" video beside the program. The scripts remove and blocklist these. Never run anything from a download. |
 | Removed a fake and Sonarr grabbed another one | Marking a download as failed starts a new search straight away. Remove it from **Activity → Queue** with *Blocklist* and without searching again, then pick a release yourself with *Interactive Search*. |
 | Disks fill up although the library is small | Seeding torrents whose library file was replaced or deleted still use space. Compare `du -sh /mnt/media/*`, and remove old torrents **with their files** in qBittorrent. |
@@ -519,10 +579,14 @@ The media itself is replaceable (it can be re-downloaded). `APPDATA` is your wat
 ├── docker-compose.yml        the whole stack
 ├── .env.example              every setting in one place (copy to .env)
 ├── scripts/
-│   ├── common.py             shared helpers (reads .env, API keys, Discord)
+│   ├── install.sh            installs cron jobs + services
+│   ├── common.py             shared helpers (reads .env, API keys)
+│   ├── discord_card.py       sends the Discord cards (images in icons/)
 │   ├── pool-ok               "are all media disks mounted?"
 │   ├── staggered-start.sh    boot order + watchdog + disk guard (service)
 │   ├── pool-recover.sh       clean-up after a disk came back
+│   ├── daily-health.py       the morning report
+│   ├── powerwatch.py         power-cut alert (container)
 │   ├── fake_check.py         spots programs posing as videos
 │   ├── stuck-torrent-replacer.py
 │   ├── arr-interaction-alert.py
@@ -530,10 +594,11 @@ The media itself is replaceable (it can be re-downloaded). `APPDATA` is your wat
 │   ├── media-sort.py
 │   ├── seerr-cancel-available.py
 │   ├── arr-missing-search.sh
-│   ├── install.sh            installs cron jobs + service
-│   ├── night-sleep.sh        optional
-│   └── install-night-sleep.sh
-└── homepage/                 dashboard config + theme
+│   ├── night-sleepd.py       optional: night sleep
+│   ├── install-night-sleep.sh
+│   └── install-web-terminal.sh   optional: terminal in the browser
+├── sleepctl/                 optional: the night sleep page
+└── homepage/                 dashboard config, theme and popups
 ```
 
 ---
