@@ -1,0 +1,613 @@
+/* Service details popup
+   Click a service card -> popup with what the service is for, live stats, address and an Open button.
+   Some services get a richer live section (LIVE below), fed through Homepage's own proxy so no API key
+   ever reaches the browser.
+   Ctrl/Cmd/Shift-click or middle-click still opens the service directly. */
+(function () {
+  if (window.__svcPopup) return;
+  window.__svcPopup = true;
+
+  // Short "what is this for" notes, keyed by the service name in services.yaml
+  var ABOUT = {
+    "Jellyfin": "Your media server. Watch the movies, TV shows and music in the library on any device.",
+    "Sonarr": "Finds and downloads TV episodes automatically, then files them into the library.",
+    "Radarr": "Finds and downloads movies automatically, then files them into the library.",
+    "Lidarr": "Finds and downloads music albums automatically, then files them into the library.",
+    "Prowlarr": "Manages the indexers (search sites) that Sonarr, Radarr and Lidarr search for releases.",
+    "Seerr": "Where people request movies and TV shows. Requests are auto-approved and sent to Radarr or Sonarr.",
+    "qBittorrent": "The download client. Torrents sent by Sonarr, Radarr and Lidarr download here.",
+    "Uptime Kuma": "Checks that each service is up and sends a Discord alert when one goes down.",
+    "Night sleep": "How long the server has been on and when it sleeps tonight. Open it to stay up longer, cancel tonight's sleep or sleep in a few minutes.",
+    "FlareSolverr": "Gets Prowlarr past Cloudflare's \"are you human\" pages."
+  };
+
+  var overlay, panel, liveTimer, sectionTimer, current;
+
+  /* ---------- helpers ---------------------------------------------------- */
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function proxy(group, service, endpoint) {
+    return "/api/services/proxy?group=" + encodeURIComponent(group) + "&service=" + encodeURIComponent(service) +
+      "&index=0" + (endpoint ? "&endpoint=" + encodeURIComponent(endpoint) : "");
+  }
+
+  function getJSON(url) {
+    return fetch(url, { cache: "no-store" }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (d) {
+        if (!r.ok || (d && d.error)) { var e = new Error("HTTP " + r.status); e.data = d; throw e; }
+        return d;
+      });
+    });
+  }
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  function clock(ticks) {
+    var s = Math.floor((ticks || 0) / 1e7), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    s = s % 60;
+    return (h ? h + ":" + pad(m) : m) + ":" + pad(s);
+  }
+
+  function dur(sec) {
+    sec = Math.round(sec || 0);
+    if (sec < 60) return sec + "s";
+    var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+    if (d) return d + "d " + h + "h";
+    if (h) return h + "h " + m + "m";
+    return m + "m" + (sec % 60 && m < 10 ? " " + (sec % 60) + "s" : "");
+  }
+
+  function ago(ts) {
+    var s = (Date.now() - ts) / 1000;
+    if (!isFinite(s)) return "";
+    if (s < 60) return "just now";
+    return dur(s).split(" ")[0] + " ago";
+  }
+
+  function head(box, label, right, rightCls) {
+    var h = el("div", "live-head");
+    h.appendChild(el("span", "svc-pop-label", label));
+    if (right) h.appendChild(el("span", "live-count" + (rightCls ? " " + rightCls : ""), right));
+    box.appendChild(h);
+  }
+
+  function empty(box, text) { box.appendChild(el("p", "live-empty", text)); }
+
+  function tile(label, value, cls) {
+    var t = el("div", "live-tile" + (cls ? " " + cls : ""));
+    t.appendChild(el("div", "live-tile-value", value));
+    t.appendChild(el("div", "live-tile-label", label));
+    return t;
+  }
+
+  function pct(v, digits) { return (v == null || isNaN(v)) ? "–" : Number(v).toFixed(digits == null ? 2 : digits) + "%"; }
+
+  /* ---------- Jellyfin: who's watching ---------------------------------- */
+
+  function itemTitle(it) {
+    if (it.Type === "Episode" && it.SeriesName) {
+      var se = (it.ParentIndexNumber != null && it.IndexNumber != null)
+        ? " S" + pad(it.ParentIndexNumber) + "E" + pad(it.IndexNumber) : "";
+      return { main: it.SeriesName + se, sub: it.Name };
+    }
+    if (it.Type === "Audio") return { main: it.Name, sub: (it.Artists || []).join(", ") || it.Album || "" };
+    return { main: it.Name + (it.ProductionYear ? " (" + it.ProductionYear + ")" : ""), sub: "" };
+  }
+
+  // Jellyfin profile picture. /UserImage needs no API key, so the
+  // browser loads it straight from Jellyfin on the same host it reached Homepage
+  // with. Falls back to the first-letter circle if there is no picture or it fails.
+  function avatar(s) {
+    var a = el("div", "live-avatar", (s.UserName || "?").charAt(0).toUpperCase());
+    if (s.UserId && s.UserPrimaryImageTag) {
+      var img = new Image();
+      img.alt = "";
+      img.decoding = "async";
+      img.onload = function () { a.textContent = ""; a.appendChild(img); a.classList.add("has-photo"); };
+      img.src = location.protocol + "//" + location.hostname + ":8096/UserImage?userId=" +
+        encodeURIComponent(s.UserId) + "&tag=" + encodeURIComponent(s.UserPrimaryImageTag) +
+        "&fillWidth=96&fillHeight=96&quality=90";
+    }
+    return a;
+  }
+
+  function renderJellyfin(box, sessions) {
+    var playing = (Array.isArray(sessions) ? sessions : []).filter(function (s) { return s.NowPlayingItem && s.UserName; });
+    box.innerHTML = "";
+    head(box, "Who's watching", playing.length ? playing.length + " streaming" : "");
+    if (!playing.length) return empty(box, "Nobody is watching right now.");
+    playing.forEach(function (s) {
+      var it = s.NowPlayingItem, ps = s.PlayState || {}, t = itemTitle(it);
+      var row = el("div", "live-row" + (ps.IsPaused ? " is-muted" : ""));
+      row.appendChild(avatar(s));
+      var body = el("div", "live-body");
+      var top = el("div", "live-top");
+      top.appendChild(el("span", "live-name", s.UserName));
+      top.appendChild(el("span", "live-pill" + (ps.IsPaused ? " is-idle" : ""), ps.IsPaused ? "Paused" : "Playing"));
+      body.appendChild(top);
+      body.appendChild(el("div", "live-title", t.main));
+      if (t.sub) body.appendChild(el("div", "live-sub", t.sub));
+      var total = it.RunTimeTicks || 0, pos = ps.PositionTicks || 0;
+      if (total) {
+        var bar = el("div", "live-bar"), fill = el("div", "live-fill");
+        fill.style.width = Math.min(100, pos / total * 100).toFixed(1) + "%";
+        bar.appendChild(fill);
+        body.appendChild(bar);
+      }
+      var method = ps.PlayMethod === "Transcode" ? "Transcoding" : ps.PlayMethod === "DirectStream" ? "Direct stream" : "Direct play";
+      var foot = el("div", "live-meta");
+      foot.appendChild(el("span", null, [s.DeviceName, s.Client, method].filter(Boolean).join(" · ")));
+      if (total) foot.appendChild(el("span", "live-num", clock(pos) + " / " + clock(total)));
+      body.appendChild(foot);
+      row.appendChild(body);
+      box.appendChild(row);
+    });
+  }
+
+  /* ---------- Uptime Kuma ------------------------------------------------ */
+
+  function renderKuma(box, page, beats) {
+    box.innerHTML = "";
+    var mons = [];
+    (page.publicGroupList || []).forEach(function (g) { (g.monitorList || []).forEach(function (m) { mons.push(m); }); });
+    var hb = (beats && beats.heartbeatList) || {}, up = (beats && beats.uptimeList) || {};
+    var down = mons.filter(function (m) { var l = hb[m.id] || []; return l.length && l[l.length - 1].status === 0; });
+    head(box, "Monitors", mons.length ? (down.length ? down.length + " down" : "All " + mons.length + " up") : "", down.length ? "is-bad" : "is-good");
+    if (!mons.length) return empty(box, "The status page has no monitors on it yet.");
+    var list = el("div", "live-list");
+    mons.sort(function (a, b) {
+      var da = down.indexOf(a) >= 0 ? 0 : 1, db = down.indexOf(b) >= 0 ? 0 : 1;
+      return da - db || String(a.name).localeCompare(b.name);
+    }).forEach(function (m) {
+      var l = hb[m.id] || [], last = l[l.length - 1] || {};
+      var stCls = last.status === 1 ? "is-good" : last.status === 0 ? "is-bad" : last.status === 3 ? "is-idle" : "is-warn";
+      var r = el("div", "live-line live-kuma");
+      r.appendChild(el("span", "live-dot " + stCls));
+      r.appendChild(el("span", "live-line-main", m.name));
+      var spark = el("span", "live-beats");
+      l.slice(-24).forEach(function (b) {
+        var s = el("i", b.status === 1 ? "is-good" : b.status === 0 ? "is-bad" : "is-warn");
+        s.title = (b.time || "") + (b.ping != null ? " · " + b.ping + " ms" : "") + (b.msg ? " · " + b.msg : "");
+        spark.appendChild(s);
+      });
+      r.appendChild(spark);
+      var u = up[m.id + "_24"];
+      r.appendChild(el("span", "live-num", u != null ? pct(u * 100, u >= 0.9995 ? 0 : 1) : "–"));
+      r.title = m.name + (last.ping != null ? " · " + last.ping + " ms" : "") + (last.msg ? " · " + last.msg : "");
+      list.appendChild(r);
+    });
+    box.appendChild(list);
+    var cap = el("div", "live-meta");
+    cap.appendChild(el("span", null, "Last 24 checks"));
+    cap.appendChild(el("span", null, "24h uptime"));
+    box.appendChild(cap);
+  }
+
+  /* ---------- registry --------------------------------------------------- */
+
+  var LIVE = {
+    "Jellyfin": {
+      label: "Who's watching", every: 5000, hideBars: true,
+      load: function () { return getJSON(proxy("Media", "Jellyfin", "SessionsV2")); },
+      render: renderJellyfin
+    },
+    "Uptime Kuma": {
+      label: "Monitors", every: 30000, hideStats: true,
+      load: function () {
+        return Promise.all([
+          getJSON(proxy("Monitoring", "Uptime Kuma", "status_page")),
+          getJSON(proxy("Monitoring", "Uptime Kuma", "heartbeat"))
+        ]);
+      },
+      render: function (box, d) { renderKuma(box, d[0] || {}, d[1] || {}); },
+      fail: function (box, err) {
+        var msg = err && err.data && JSON.stringify(err.data);
+        box.innerHTML = "";
+        head(box, "Monitors");
+        empty(box, /Not Found/i.test(msg || "")
+          ? "Add a status page with the slug “media-server” in Uptime Kuma (with all monitors) to see them here."
+          : "Couldn't load monitors.");
+      }
+    }
+  };
+
+  function refreshSection() {
+    var box = panel && panel.querySelector(".live");
+    var name = current && current.name, def = LIVE[name];
+    if (!box || !def) return;
+    def.load().then(function (d) {
+      if (current && current.name === name) def.render(box, d);
+    }).catch(function (err) {
+      if (!(current && current.name === name)) return;
+      if (def.fail) return def.fail(box, err);
+      if (!box.querySelector(".live-row, .live-line, .live-tiles")) {
+        box.innerHTML = "";
+        head(box, def.label);
+        empty(box, "Couldn't load live data.");
+      }
+    });
+  }
+
+  /* ---------- popup ------------------------------------------------------ */
+
+  function build() {
+    overlay = el("div", "svc-pop-overlay");
+    overlay.hidden = true;
+    panel = el("div", "svc-pop");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !overlay.hidden) close(); });
+  }
+
+  function findCard(name) {
+    var li = document.querySelector('#layout-groups li.service[data-name="' + CSS.escape(name) + '"]');
+    return li && li.querySelector(".service-card");
+  }
+
+  // copy the card's live widget area (stats / now playing) into the popup
+  function refreshStats() {
+    if (!current) return;
+    var card = findCard(current.name);
+    var box = panel.querySelector(".svc-pop-stats");
+    if (!card || !box) return;
+    var parts = Array.prototype.filter.call(card.children, function (c) {
+      return !c.classList.contains("service-title");
+    });
+    box.innerHTML = "";
+    parts.forEach(function (p) {
+      var c = p.cloneNode(true);
+      c.querySelectorAll("a,button").forEach(function (x) { x.removeAttribute("href"); x.tabIndex = -1; });
+      box.appendChild(c);
+    });
+    box.hidden = !box.children.length;
+  }
+
+  function open(card) {
+    if (!overlay) build();
+    var li = card.closest("li.service");
+    var name = li ? li.getAttribute("data-name") : "";
+    var link = card.querySelector("a[href]");
+    var href = link ? link.getAttribute("href") : "";
+    var descEl = card.querySelector(".service-description");
+    var iconEl = card.querySelector(".service-icon");
+    var def = LIVE[name];
+    current = { name: name };
+
+    panel.innerHTML = "";
+    panel.className = "svc-pop" + (def && def.hideStats ? " no-stats" : "") + (def && def.hideBars ? " no-bars" : "");
+    var hd = el("div", "svc-pop-head");
+    var icon = el("div", "svc-pop-icon");
+    if (iconEl) icon.innerHTML = iconEl.innerHTML;
+    var titles = el("div", "svc-pop-titles");
+    titles.appendChild(el("h3", "svc-pop-name", name));
+    if (descEl) titles.appendChild(el("p", "svc-pop-desc", descEl.textContent));
+    var x = el("button", "svc-pop-x", "×");
+    x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", close);
+    hd.appendChild(icon); hd.appendChild(titles); hd.appendChild(x);
+    panel.appendChild(hd);
+    panel.setAttribute("aria-label", name);
+
+    if (ABOUT[name]) panel.appendChild(el("p", "svc-pop-about", ABOUT[name]));
+
+    if (def) {
+      var live = el("div", "live");
+      head(live, def.label);
+      live.appendChild(el("div", "live-skeleton"));
+      panel.appendChild(live);
+    }
+
+    var stats = el("div", "svc-pop-stats");
+    panel.appendChild(stats);
+
+    if (href) {
+      var addr = el("div", "svc-pop-addr");
+      addr.appendChild(el("span", "svc-pop-label", "Address"));
+      addr.appendChild(el("code", null, href.replace(/^https?:\/\//, "").replace(/\/$/, "")));
+      panel.appendChild(addr);
+    }
+
+    var actions = el("div", "svc-pop-actions");
+    var closeBtn = el("button", "svc-pop-btn svc-pop-btn-ghost", "Close");
+    closeBtn.addEventListener("click", close);
+    actions.appendChild(closeBtn);
+    if (href) {
+      var go = el("a", "svc-pop-btn svc-pop-btn-primary", "Open " + name + " ↗");
+      go.href = href;
+      go.target = "_blank";
+      go.rel = "noreferrer";
+      go.addEventListener("click", function () { setTimeout(close, 50); });
+      actions.appendChild(go);
+    }
+    panel.appendChild(actions);
+
+    refreshStats();
+    clearInterval(liveTimer);
+    liveTimer = setInterval(refreshStats, 2000);
+    clearInterval(sectionTimer);
+    if (def) {
+      refreshSection();
+      sectionTimer = setInterval(refreshSection, def.every);
+    }
+
+    overlay.hidden = false;
+    document.documentElement.classList.add("svc-pop-open");
+    (panel.querySelector(".svc-pop-btn-primary") || closeBtn).focus();
+  }
+
+  function close() {
+    if (!overlay) return;
+    overlay.hidden = true;
+    current = null;
+    clearInterval(liveTimer);
+    clearInterval(sectionTimer);
+    document.documentElement.classList.remove("svc-pop-open");
+  }
+
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var card = e.target.closest && e.target.closest("#layout-groups .service-card");
+    if (!card) return;
+    // let the in-card controls (e.g. Jellyfin pause / stop) keep working
+    var a = e.target.closest("a");
+    if (!a && e.target.closest("button, svg, input, select")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    open(card);
+  }, true);
+
+  /* ---------- Storage popup ---------------------------------
+     Click the storage tile in the stats row -> free space on every disk in the
+     media pool. Data comes from Homepage's own resources API; the pool's
+     member disks are read from the mergerfs source string (e.g. "1:2" for /mnt/disk1 + /mnt/disk2),
+     so a disk added to or removed from the pool shows up without editing this. */
+
+  var POOL = "/mnt/media";
+  var HDD_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 14h18"/><circle cx="16.5" cy="17" r=".6" fill="currentColor"/><circle cx="13.5" cy="17" r=".6" fill="currentColor"/></svg>';
+
+  function bytes(n) {
+    if (n == null || !isFinite(n)) return "–";
+    var u = ["B", "KB", "MB", "GB", "TB", "PB"], i = 0;
+    while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
+    return (n >= 100 || i < 3 ? Math.round(n) : n.toFixed(n >= 10 ? 1 : 2)) + " " + u[i];
+  }
+
+  function diskApi(target) { return getJSON("/api/widgets/resources?type=disk&target=" + encodeURIComponent(target)); }
+
+  function level(p) { return p >= 90 ? "is-crit" : p >= 75 ? "is-warn" : "is-ok"; }
+
+  function loadStorage() {
+    return diskApi(POOL).then(function (d) {
+      var pool = d.drive;
+      var nums = String(pool.fs || "").split(":").map(function (b) { return (/^(?:\/mnt\/disk)?(\d+)(?:\/|$)/.exec(b) || [])[1]; })
+        .filter(Boolean);
+      return Promise.all(nums.map(function (n) {
+        return diskApi("/host-mnt/disk" + n).then(function (x) { return { n: n, d: x.drive }; })
+          .catch(function () { return { n: n, d: null }; });
+      })).then(function (disks) { return { pool: pool, disks: disks }; });
+    });
+  }
+
+  function usedPct(d) { return d && d.size ? (d.size - d.available) / d.size * 100 : 0; }
+
+  function renderStorage(box, data) {
+    var p = data.pool, pp = usedPct(p);
+    box.innerHTML = "";
+
+    var sum = el("div", "stor-sum");
+    sum.appendChild(tile("Free", bytes(p.available), "is-accent"));
+    sum.appendChild(tile("Used", bytes(p.size - p.available)));
+    sum.appendChild(tile("Total", bytes(p.size)));
+    box.appendChild(sum);
+
+    var pb = el("div", "stor-bar stor-bar-lg " + level(pp));
+    var pf = el("div", "stor-fill"); pf.style.width = pp.toFixed(1) + "%";
+    pb.appendChild(pf);
+    pb.setAttribute("role", "img");
+    pb.setAttribute("aria-label", "Pool " + Math.round(pp) + "% full");
+    box.appendChild(pb);
+    var cap = el("div", "stor-cap");
+    cap.appendChild(el("span", null, Math.round(pp) + "% used"));
+    cap.appendChild(el("span", null, data.disks.length + " disks"));
+    box.appendChild(cap);
+
+    head(box, "Disks", "most free first");
+    box.lastChild.classList.add("live-head-sub");
+    var list = el("div", "stor-list");
+    data.disks.slice().sort(function (a, b) {
+      return (b.d ? b.d.available : -1) - (a.d ? a.d.available : -1);
+    }).forEach(function (x) {
+      var row = el("div", "stor-row");
+      var ic = el("div", "stor-ic"); ic.innerHTML = HDD_SVG;
+      row.appendChild(ic);
+      var body = el("div", "stor-body");
+      var top = el("div", "stor-top");
+      top.appendChild(el("span", "stor-name", "Disk " + x.n));
+      if (!x.d) {
+        top.appendChild(el("span", "live-pill is-idle", "Not mounted"));
+        body.appendChild(top);
+        row.appendChild(body);
+        row.classList.add("is-muted");
+        return list.appendChild(row);
+      }
+      var up = usedPct(x.d);
+      top.appendChild(el("span", "stor-free", bytes(x.d.available) + " free"));
+      body.appendChild(top);
+      var bar = el("div", "stor-bar " + level(up));
+      var f = el("div", "stor-fill"); f.style.width = up.toFixed(1) + "%";
+      bar.appendChild(f);
+      body.appendChild(bar);
+      var meta = el("div", "stor-meta");
+      meta.appendChild(el("span", null, bytes(x.d.size - x.d.available) + " of " + bytes(x.d.size)));
+      meta.appendChild(el("span", "stor-pct " + level(up), Math.round(up) + "%"));
+      body.appendChild(meta);
+      row.appendChild(body);
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    box.appendChild(el("p", "stor-note", "New downloads go to the disk with the most free space."));
+  }
+
+  LIVE["Storage"] = { label: "Media pool", every: 10000, load: loadStorage, render: renderStorage };
+
+  function openStorage() {
+    if (!overlay) build();
+    current = { name: "Storage" };
+    panel.innerHTML = "";
+    panel.className = "svc-pop no-stats stor-pop";
+    var hd = el("div", "svc-pop-head");
+    var icon = el("div", "svc-pop-icon"); icon.innerHTML = HDD_SVG;
+    var titles = el("div", "svc-pop-titles");
+    titles.appendChild(el("h3", "svc-pop-name", "Storage"));
+    titles.appendChild(el("p", "svc-pop-desc", "Free space on every media disk"));
+    var x = el("button", "svc-pop-x", "×");
+    x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", close);
+    hd.appendChild(icon); hd.appendChild(titles); hd.appendChild(x);
+    panel.appendChild(hd);
+    panel.setAttribute("aria-label", "Storage");
+
+    var live = el("div", "live");
+    head(live, "Media pool");
+    live.appendChild(el("div", "live-skeleton"));
+    panel.appendChild(live);
+
+    var actions = el("div", "svc-pop-actions");
+    var closeBtn = el("button", "svc-pop-btn svc-pop-btn-ghost stor-close", "Close");
+    closeBtn.addEventListener("click", close);
+    actions.appendChild(closeBtn);
+    panel.appendChild(actions);
+
+    clearInterval(liveTimer);
+    clearInterval(sectionTimer);
+    refreshSection();
+    sectionTimer = setInterval(refreshSection, LIVE.Storage.every);
+    overlay.hidden = false;
+    document.documentElement.classList.add("svc-pop-open");
+    closeBtn.focus();
+  }
+
+  // the storage tile = the disk resource (cpu, memory, disk order) in the first resources widget
+  function storageTile(t) {
+    var tileEl = t.closest && t.closest("#widgets-wrap .information-widget-resource");
+    if (!tileEl) return null;
+    var wc = tileEl.closest(".widget-container");
+    var all = wc ? wc.querySelectorAll(".information-widget-resource") : [];
+    return all[2] === tileEl ? tileEl : null;
+  }
+
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0) return;
+    if (!storageTile(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openStorage();
+  }, true);
+
+  // mark it clickable (cursor, keyboard) once the widgets render
+  (function markTile(tries) {
+    var wc = document.querySelector("#widgets-wrap .widget-container");
+    var t = wc && wc.querySelectorAll(".information-widget-resource")[2];
+    if (t) {
+      t.classList.add("stor-tile");
+      t.setAttribute("role", "button");
+      t.setAttribute("tabindex", "0");
+      t.setAttribute("aria-label", "Storage details");
+      t.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openStorage(); }
+      });
+    } else if (tries < 80) setTimeout(function () { markTile(tries + 1); }, 250);
+  })(0);
+
+  // deep link: /#svc=Sonarr opens that service's popup once the cards have rendered
+  function fromHash() {
+    var m = /(?:^#|&)svc=([^&]+)/.exec(location.hash);
+    if (!m) return;
+    var name = decodeURIComponent(m[1]);
+    if (name === "Storage") return openStorage();
+    var tries = 0;
+    (function wait() {
+      var card = findCard(name);
+      if (card) open(card);
+      else if (tries++ < 60) setTimeout(wait, 250);
+    })();
+  }
+  window.addEventListener("hashchange", fromHash);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fromHash);
+  else fromHash();
+})();
+
+
+/* Auto-fit: on PC (>=1100px wide) shrink the page just enough that
+   everything fits the window, then switch scrolling off (CSS: html.fit-ok).
+   Re-fits on resize and whenever widgets load or change size. Never enlarges
+   beyond the CSS screen-size scale (--z); phones keep normal scrolling. */
+(function () {
+  if (window.__autoFit) return;
+  window.__autoFit = true;
+  var root = document.documentElement, busy = false, timer;
+  // no double render. CSS keeps the page hidden (>=1100px) until
+  // html.fit-ready; the last fit for this window size is re-applied at once.
+  function key() { return "hp-zfit:" + window.innerWidth + "x" + window.innerHeight; }
+  try { var saved = localStorage.getItem(key()); if (saved && window.innerWidth >= 1100) root.style.setProperty("--zfit", saved); } catch (e) {}
+  function reveal() { root.classList.add("fit-ready"); }
+
+  function container() { return document.querySelector("#inner_wrapper > .container"); }
+
+  function fit(force) {
+    var c = container();
+    if (!c || busy) return;
+    if (window.innerWidth < 1100) {
+      root.style.removeProperty("--zfit");
+      root.classList.remove("fit-ok");
+      reveal();
+      return;
+    }
+    busy = true;
+    var cur = parseFloat(getComputedStyle(root).getPropertyValue("--zfit")) || 1;
+    var shown = c.getBoundingClientRect().height;          // height at the current fit
+    var natural = shown / cur;                              // height at fit = 1
+    var avail = window.innerHeight - 2;
+    var next = Math.min(1, avail / natural);
+    next = Math.max(0.55, Math.floor(next * 100) / 100);    // 1% steps, never unreadable
+    // hysteresis so live values (CPU/RAM ticking) can't make the
+    // page pulse: shrink only if it really overflows, grow only by >= 3%.
+    var overflow = shown > avail + 1;
+    if (!force && !overflow && next - cur < 0.03) next = cur;
+    if (Math.abs(next - cur) > 0.004) root.style.setProperty("--zfit", String(next));
+    try { localStorage.setItem(key(), String(Math.abs(next - cur) > 0.004 ? next : cur)); } catch (e) {}
+    // only lock scrolling if the content really fits now
+    requestAnimationFrame(function () {
+      var fits = container() && container().getBoundingClientRect().height <= window.innerHeight + 1;
+      root.classList.toggle("fit-ok", !!fits);
+      busy = false;
+      reveal();
+    });
+  }
+  function soon() { clearTimeout(timer); timer = setTimeout(function () { fit(false); }, 120); }
+  function resized() { clearTimeout(timer); timer = setTimeout(function () { fit(true); }, 120); }
+
+  window.addEventListener("resize", resized);
+  function start() {
+    fit(true);                   // first fit right away, no debounce
+    setTimeout(reveal, 1500);    // safety net: never stay hidden
+    var c = container();
+    if (c && "ResizeObserver" in window) new ResizeObserver(soon).observe(c);
+    // no MutationObserver: live widget values change the DOM every few seconds
+    // and used to trigger a refit each time. Late-loading content is caught by
+    // the ResizeObserver plus two settle passes.
+    setTimeout(function () { fit(true); }, 1200);
+    setTimeout(function () { fit(true); }, 4000);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();

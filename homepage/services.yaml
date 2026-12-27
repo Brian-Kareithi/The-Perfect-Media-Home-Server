@@ -41,16 +41,20 @@
         icon: lidarr
         server: my-docker
         container: lidarr
+        widget:
+          type: lidarr
+          url: http://lidarr:8686
+          key: "{{HOMEPAGE_VAR_LIDARR_KEY}}"
 
 - Requests:
     - Seerr:
         href: http://{{HOMEPAGE_VAR_SERVER}}:5055
         description: Request Movies & TV
-        icon: jellyseerr
+        icon: seerr
         server: my-docker
         container: seerr
         widget:
-          type: jellyseerr
+          type: seerr
           url: http://seerr:5055
           key: "{{HOMEPAGE_VAR_SEERR_KEY}}"
 
@@ -82,8 +86,30 @@
         icon: uptime-kuma
         server: my-docker
         container: uptime-kuma
+        widget:
+          type: uptimekuma
+          url: http://uptime-kuma:3001
+          slug: media-server          # make a status page with this slug in Uptime Kuma
     - FlareSolverr:
         description: Cloudflare helper for Prowlarr
         icon: flaresolverr
         server: my-docker
         container: flaresolverr
+    # Night sleep page: remove the # signs if you installed it (scripts/install-night-sleep.sh)
+    # - Night sleep:
+    #     href: http://{{HOMEPAGE_VAR_SERVER}}:8797
+    #     description: Uptime & sleep schedule
+    #     icon: mdi-power-sleep-#2998F5
+    #     server: my-docker
+    #     container: sleepctl
+    #     widget:
+    #       type: customapi
+    #       url: http://sleepctl:8797/api/status
+    #       refreshInterval: 30000
+    #       mappings:
+    #         - field: uptime
+    #           label: Uptime
+    #         - field: sleeps_in
+    #           label: Sleeps in
+    #         - field: wakes
+    #           label: Wakes
