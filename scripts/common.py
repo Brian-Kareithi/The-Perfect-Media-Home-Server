@@ -84,15 +84,14 @@ def arr(name, path, method="GET", body=None):
                 {"X-Api-Key": api_key(folder)})
 
 
-def discord(msg):
-    """Post one message to the Discord webhook from .env (no-op if not set)."""
+def discord(msg, app=None, tries=3, wait=3):
+    """Post an alert as icon cards (see discord_card.py). Prints it if no webhook is set in .env."""
     url = ENV.get("DISCORD_WEBHOOK_URL")
     if not url:
         print(msg)
         return
-    if len(msg) > 1990:
-        msg = msg[:1970].rsplit("\n", 1)[0] + "\n…and more"
-    http(url, "POST", {"username": "Media Server", "content": msg})
+    import discord_card
+    discord_card.send(url, msg, app, tries, wait)
 
 
 def pool_branches():

@@ -47,7 +47,5 @@ done
 log "library rescans queued"
 
 rm -f "$MARK"
-url=$(envv DISCORD_WEBHOOK_URL)
-[[ -n $url ]] && curl -s -m 10 -H 'Content-Type: application/json' -A media-server-scripts \
-  -d "{\"username\":\"Media Server\",\"content\":\"Media pool recovered: containers restarted, torrents rechecked + resumed ($still still missing files), libraries rescanned.\"}" "$url" >/dev/null
+timeout 60 "$ROOT/scripts/discord_card.py" "[ok] Media pool recovered: containers restarted, torrents rechecked + resumed ($still still missing files), libraries rescanned." >/dev/null 2>&1
 log "done ($still torrents still missing files)"

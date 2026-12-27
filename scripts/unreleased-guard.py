@@ -121,15 +121,15 @@ except Exception as e:       # Sonarr down: still report the movies
 
 lines = []
 if early:
-    lines.append("Removed fake releases of episodes that haven't aired yet (blocklisted):")
+    lines.append("[ban] Removed fake releases of episodes that haven't aired yet (blocklisted):")
     lines += [f"• {x}" for x in early]
 if removed:
-    lines.append("Removed fake releases of movies that aren't out yet (blocklisted):")
+    lines.append("[ban] Removed fake releases of movies that aren't out yet (blocklisted):")
     lines += [f"• {x}" for x in removed]
 if held:
-    lines.append("Waiting for the real streaming/disc release: " + ", ".join(held))
+    lines.append("[wait] Waiting for the real streaming/disc release: " + ", ".join(held))
 if released:
-    lines.append("Now released, searching: " + ", ".join(released))
+    lines.append("[movie] Now released, searching: " + ", ".join(released))
 if lines:
     msg = "\n".join(lines)
-    print(msg) if DRY else discord(msg)
+    print(msg) if DRY else discord(msg, app="radarr")

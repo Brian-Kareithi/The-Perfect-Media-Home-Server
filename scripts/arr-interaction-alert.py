@@ -117,7 +117,7 @@ def build(app, recs):
 
     state_txt = {"importBlocked": "Import blocked", "importPending": "Waiting for manual import",
                  "failedPending": "Download failed"}.get(state, state)
-    msg = (f"**{app}: {state_txt}** ({status})\n**{what}**\nRelease: `{title[:150]}`\n"
+    msg = (f"[warn] **{app}: {state_txt}** ({status})\n**{what}**\nRelease: `{title[:150]}`\n"
            f"Client: {r.get('downloadClient', '?')} · {r.get('protocol', '')}\n"
            f"**Why:**\n" + "\n".join(lines[:12]))
     if len(lines) > 12:
@@ -210,25 +210,25 @@ def autofix(app, base, key, rs):
     if r.get("trackedDownloadState") == "failedPending" or any(b in blob for b in BAD_RELEASE) \
             or "sample" in msgs or ("unsupported extension" in blob and is_fake(r.get("downloadId") or "")):
         if DRY:
-            return f"{app}: {name}: broken/fake release -> quality Any + remove + blocklist + search again"
+            return f"[fix] {app}: {name}: broken/fake release -> quality Any + remove + blocklist + search again"
         widen_to_any(app, base, key, rs)
         remove(base, key, rs, True, True)
         search(app, base, key, rs, only_missing=False)
-        return f"{app}: **{name}**: release was broken/fake, removed + blocklisted, quality set to Any, searching for another."
+        return f"[fix] {app}: **{name}**: release was broken/fake, removed + blocklisted, quality set to Any, searching for another."
     if any(w in blob for w in WRONG_EP):
         # grabbed for one episode but it's really another (e.g. S19E05 grabbed as S20E05)
         if DRY:
-            return f"{app}: {name}: wrong episode -> remove + blocklist + search again"
+            return f"[fix] {app}: {name}: wrong episode -> remove + blocklist + search again"
         remove(base, key, rs, True, True)
         search(app, base, key, rs)
-        return f"{app}: **{name}**: download was the wrong episode (`{r.get('title', '')[:90]}`), removed + blocklisted, searching for the right one."
+        return f"[fix] {app}: **{name}**: download was the wrong episode (`{r.get('title', '')[:90]}`), removed + blocklisted, searching for the right one."
     if "not an upgrade" in blob or "already imported" in blob or all_on_disk(app, base, key, rs):
         if DRY:
-            return f"{app}: {name}: already in library -> drop from queue (keep seeding), search missing"
+            return f"[fix] {app}: {name}: already in library -> drop from queue (keep seeding), search missing"
         remove(base, key, rs, False, False)
         n = search(app, base, key, rs)
         extra = f", searching for {n} missing episode(s)" if n else ""
-        return f"{app}: **{name}**: already in your library, cleared from queue (still seeding){extra}."
+        return f"[fix] {app}: **{name}**: already in your library, cleared from queue (still seeding){extra}."
     return None
 
 
@@ -263,7 +263,7 @@ def main():
                     if DRY:
                         print("WOULD FIX:", fixed, "\n---")
                     else:
-                        discord(fixed)
+                        discord(fixed, app=app.lower())
                     continue
             msg, sig = build(app, rs)
             live[k] = sig
@@ -272,7 +272,7 @@ def main():
             if DRY:
                 print(msg, "\n---")
             else:
-                discord(msg)
+                discord(msg, app=app.lower())
     if not DRY:
         STATE.write_text(json.dumps(live))  # drop resolved items so a recurrence alerts again
 

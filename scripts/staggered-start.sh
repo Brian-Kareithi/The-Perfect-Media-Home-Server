@@ -41,13 +41,7 @@ POOL_STOPPED=0
 
 log() { echo "[staggered-start] $*"; }
 
-discord() {
-  local url; url=$(envv DISCORD_WEBHOOK_URL)
-  [[ -n $url ]] || return 0
-  curl -s -m 10 -H 'Content-Type: application/json' -A media-server-scripts \
-    -d "$(python3 -c 'import json,sys;print(json.dumps({"username":"Media Server","content":sys.argv[1]}))' "$1")" \
-    "$url" >/dev/null
-}
+discord() { timeout 60 "$ROOT/scripts/discord_card.py" "$1" >/dev/null 2>&1; }   # icon cards
 
 pool_guard() {
   local why
@@ -55,7 +49,7 @@ pool_guard() {
     if (( POOL_STOPPED )); then
       log "media pool back, starting $POOL_DEPENDENT"
       docker start $POOL_DEPENDENT >/dev/null 2>&1
-      discord "Media disks are back. Downloads restarted."
+      discord "[ok] Media disks are back. Downloads restarted."
       "$ROOT/scripts/pool-recover.sh"
       POOL_STOPPED=0
     fi
@@ -63,7 +57,7 @@ pool_guard() {
     log "media pool problem ($why), stopping $POOL_DEPENDENT"
     docker stop $POOL_DEPENDENT >/dev/null 2>&1
     touch "$STATE_DIR/pool-recover-pending"     # pool-recover.sh runs once the disk is back
-    discord "Media disk missing ($why). Downloads stopped until it is back. Check the drive and its cable."
+    discord "[disk] Media disk missing ($why). Downloads stopped until it is back. Check the drive and its cable."
     POOL_STOPPED=1
   fi
 }

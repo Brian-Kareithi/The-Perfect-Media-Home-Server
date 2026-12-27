@@ -126,13 +126,13 @@ if not replaced and not fresh:
 
 lines = []
 if replaced:
-    lines.append("Replacing stuck/failed downloads with a different release: " + ", ".join(
+    lines.append("[refresh] Replacing stuck/failed downloads with a different release: " + ", ".join(
         f"{t} ({c})" if c > 1 else t for t, c in sorted(replaced.items(), key=lambda x: -x[1])))
 if fresh:
-    lines.append(f"{len(fresh)} stuck but not from Sonarr/Radarr/Lidarr (left in qBit, needs a new magnet):")
+    lines.append(f"[warn] {len(fresh)} stuck but not from Sonarr/Radarr/Lidarr (left in qBit, needs a new magnet):")
     lines += [f"• {n[:70]} ({why})" for n, why in sorted(fresh.values())]
 msg = "\n".join(lines)
 if DRY:
     print(msg)
 else:
-    discord(msg)
+    discord(msg, app="qbittorrent")
