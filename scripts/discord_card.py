@@ -47,6 +47,8 @@ def cards(text, app=None):
 def request(url, embeds):
     """embeds: normal Discord embeds, plus optional 'icon' and 'app' keys naming files in icons/."""
     files, done, room = {}, [], 5500             # Discord allows 6000 characters per message
+    # Plain-text line for phone notifications: without it they can show only the icon file names.
+    preview = " | ".join(e["title"] for e in embeds if e.get("title"))[:300]
     for e in embeds:
         e = {k: v for k, v in e.items() if v not in (None, "")}
         icon, app = e.pop("icon", None), e.pop("app", None)
@@ -71,7 +73,7 @@ def request(url, embeds):
         done.append(e)
     b = uuid.uuid4().hex
     body = (f'--{b}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n'
-            + json.dumps({"username": "Media Server", "embeds": done, "allowed_mentions": {"parse": []}}) + "\r\n").encode()
+            + json.dumps({"username": "Media Server", "content": preview, "embeds": done, "allowed_mentions": {"parse": []}}) + "\r\n").encode()
     for i, (n, data) in enumerate(files.items()):
         body += (f'--{b}\r\nContent-Disposition: form-data; name="files[{i}]"; filename="{n}.png"\r\n'
                  f"Content-Type: image/png\r\n\r\n").encode() + data + b"\r\n"
