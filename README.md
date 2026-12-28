@@ -445,6 +445,8 @@ Every alert from the scripts is a small card with an icon, a colour and the logo
 | Power is back | Went out ~14:10, back 16:25, down for 2h 15m |
 | Daily check: all good | 11/11 apps responding · 6/6 automatic jobs OK · Media storage 61% full |
 
+The title is also sent as a plain line above the card, so phone notifications show words.
+
 **Want to know while the power is still out?** A server without power can't send anything, so something outside the house has to notice. Create a free check on [healthchecks.io](https://healthchecks.io), connect it to Discord there, and put its ping URL in `.env` as `HC_PING_URL`. If you use night sleep, set the check's schedule to your waking hours.
 
 ---
@@ -550,6 +552,7 @@ Things that went wrong on the original server, so they don't go wrong on yours:
 | Release had `.exe` / `.lnk` files, or is a `.zip` | Fake, usually malware. Often a new episode with a huge seeder count, sometimes with a small "readme" video beside the program. The scripts remove and blocklist these. Never run anything from a download. |
 | Removed a fake and Sonarr grabbed another one | Marking a download as failed starts a new search straight away. Remove it from **Activity → Queue** with *Blocklist* and without searching again, then pick a release yourself with *Interactive Search*. |
 | Disks fill up although the library is small | Seeding torrents whose library file was replaced or deleted still use space. Compare `du -sh /mnt/media/*`, and remove old torrents **with their files** in qBittorrent. |
+| Phone notification shows only `warn.png` or another file name | The message had a card and icons but no plain text. `discord_card.py` sends the card title as text too, so update it if yours is older. |
 | Discord webhook returns 403 from a script | Discord blocks Python's default User-Agent. The scripts send their own (see `common.py`). |
 | Pasted a magnet and it's stuck at 0% | Its trackers are often dead. In qBittorrent: right-click → *Edit trackers*, add a few live public trackers (search "newTrackon"). |
 
