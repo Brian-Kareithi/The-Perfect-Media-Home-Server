@@ -109,8 +109,7 @@ def send(url, msg):
     wait = 10
     while True:
         try:
-            req = discord_card.request(url, msg["embeds"])
-            urllib.request.urlopen(req, timeout=10).close()
+            discord_card.post(url, msg["embeds"], timeout=10)
             print("sent:", msg["embeds"][0]["title"], flush=True)
             return
         except Exception as e:

@@ -48,7 +48,9 @@ def request(url, embeds):
     """embeds: normal Discord embeds, plus optional 'icon' and 'app' keys naming files in icons/."""
     files, done, room = {}, [], 5500             # Discord allows 6000 characters per message
     # Plain-text line for phone notifications: without it they can show only the icon file names.
-    preview = " | ".join(e["title"] for e in embeds if e.get("title"))[:300]
+    # post() removes it again afterwards, so the channel shows only the card.
+    preview = " | ".join(": ".join(x for x in (e.get("title"), " ".join(re.sub(r"[*`•]", "", e.get("description") or "").split())[:160]) if x)
+                         for e in embeds)[:400]
     for e in embeds:
         e = {k: v for k, v in e.items() if v not in (None, "")}
         icon, app = e.pop("icon", None), e.pop("app", None)
@@ -81,11 +83,25 @@ def request(url, embeds):
         "Content-Type": f"multipart/form-data; boundary={b}", "User-Agent": "media-server-scripts"})
 
 
+def post(url, embeds, timeout=20):
+    """Send the cards. The plain text is only there for the phone notification, so it is removed again
+    a few seconds later and the channel shows just the card. A failed clean-up never fails the alert."""
+    with urllib.request.urlopen(request(url + "?wait=true", embeds), timeout=timeout) as r:
+        status, raw = r.status, r.read()
+    try:
+        time.sleep(5)
+        urllib.request.urlopen(urllib.request.Request(
+            f"{url}/messages/{json.loads(raw)['id']}", b'{"content": ""}',
+            {"Content-Type": "application/json", "User-Agent": "media-server-scripts"}, method="PATCH"), timeout=timeout).close()
+    except Exception as e:
+        print("could not remove the notification text:", getattr(e, "code", None) or type(e).__name__, flush=True)
+    return status
+
+
 def send(url, text, app=None, tries=3, wait=3):
     for i in range(tries):
         try:
-            with urllib.request.urlopen(request(url, cards(text, app)), timeout=20) as r:
-                return r.status
+            return post(url, cards(text, app))
         except Exception as e:
             if i == tries - 1 or (isinstance(e, urllib.error.HTTPError) and 400 <= e.code < 500 and e.code != 429):
                 raise
