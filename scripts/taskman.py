@@ -116,6 +116,16 @@ def title(key, kind):
 history, last, lock, answer = deque(maxlen=60), None, threading.Lock(), (0, None)
 
 
+asked = 0
+
+
+def ready():
+    """The first click is answered at once with the reading made in the background; while the popup stays open, readings are fresh."""
+    global asked
+    first, asked = time.monotonic() - asked > 8, time.monotonic()
+    return answer[1] if first and answer[1] and time.monotonic() - answer[0] < 15 else report()
+
+
 def report():
     global last, answer
     with lock:
@@ -147,9 +157,15 @@ def report():
 
 
 def record():
-    """total CPU and RAM every 5 s, for the 5 minute chart"""
-    b = busy()
+    """total CPU and RAM every 5 s for the 5 minute chart, and every 10 s a full reading so a click never waits"""
+    b, turn = busy(), 0
     while True:
+        if turn % 2 == 0:
+            try:
+                report()
+            except Exception as e:      # keep the chart going
+                print("reading failed:", type(e).__name__, e, flush=True)
+        turn += 1
         time.sleep(5)
         n, m = busy(), memory()
         if n[1] > b[1]:
@@ -161,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.split("?")[0] != "/api":
             return self.send_error(404)
-        body = json.dumps(report()).encode()
+        body = json.dumps(ready()).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
