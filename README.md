@@ -30,7 +30,8 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 | **Auto-cleanup** | Requests that are already fully available close themselves out. |
 | **Daily health report** | One message every morning: all good, or exactly what is wrong. Silence means the server itself is down. |
 | **Power-cut alert** | "Power is back", with how long it was out. It knows a power cut from a normal restart. |
-| **Night mode** *(optional)* | The server sleeps at night and wakes itself up in the morning. A web page lets you stay up longer or skip a night. |
+| **Task manager on the dashboard** | Click the CPU or RAM number to see which apps are using it, live. |
+| **Night mode** *(optional)* | The server sleeps at night and wakes itself up in the morning. A web page lets you stay up longer or skip a night, and charts every sleep and power cut. |
 | **Terminal on your phone** *(optional)* | A shell (or Claude Code) in the browser, reachable only over your private Tailscale network. |
 
 ---
@@ -103,7 +104,8 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 | Homepage | 3000 | Dashboard with every app on one page |
 | Uptime Kuma | 3001 | Pings everything, tells you when something is down |
 | powerwatch | - | Notices power cuts and reports them once the power is back |
-| Night sleep page | 8797 | Change tonight's sleep time (optional) |
+| Task manager | 8796 | Feeds the CPU and RAM popups on the dashboard (no page of its own) |
+| Night sleep page | 8797 | Change tonight's sleep time, see uptime and power cuts (optional) |
 | Web terminal | 7681 | A shell in the browser, tailnet only (optional) |
 
 > **Note:** Only download what you have the right to. The automation works the same whatever your indexers are.
@@ -151,6 +153,7 @@ echo 'GRUB_RECORDFAIL_TIMEOUT=0' | sudo tee -a /etc/default/grub && sudo update-
 ```bash
 sudo ufw allow from 172.16.0.0/12 to any port 8096 proto tcp     # the other containers
 sudo ufw allow from 192.168.1.0/24 to any port 8096 proto tcp    # your home network (use your own subnet)
+sudo ufw allow from 192.168.1.0/24 to any port 8796 proto tcp    # CPU / RAM popups on the dashboard
 sudo ufw allow in on tailscale0                                  # your tailnet (section 11)
 ```
 
@@ -390,7 +393,7 @@ cd ~/media-server
 sudo loginctl enable-linger $USER      # if install.sh tells you to
 ```
 
-It installs six cron jobs, the startup service and the daily health check. Everything below logs to `STATE_DIR` and posts to Discord. Every script checks the disks first ([`pool-ok`](scripts/pool-ok)) and does nothing if one is missing. Most take `--dry-run`, to show what they *would* do.
+It installs six cron jobs, the startup service, the task manager service and the daily health check. Everything below logs to `STATE_DIR` and posts to Discord. Every script checks the disks first ([`pool-ok`](scripts/pool-ok)) and does nothing if one is missing. Most take `--dry-run`, to show what they *would* do.
 
 | Script | When | What it does |
 |---|---|---|
@@ -402,14 +405,15 @@ It installs six cron jobs, the startup service and the daily health check. Every
 | [`arr-missing-search.sh`](scripts/arr-missing-search.sh) | daily 09:00 | "Search all missing" in Sonarr and Radarr, for releases that appeared after the first search. |
 | [`staggered-start.sh`](scripts/staggered-start.sh) | at boot (service) | Starts **Jellyfin first**, waits until it answers, then starts the rest in waves whenever the system disk is quiet. Afterwards it keeps running as a **crash watchdog** and a **disk guard**: a media disk vanishes → downloads stop + Discord alert. It comes back → [`pool-recover.sh`](scripts/pool-recover.sh) restarts the apps, rechecks torrents and rescans the library. |
 | [`daily-health.py`](scripts/daily-health.py) | daily 09:30 | Checks that every app answers, no container is stopped or crash-looping, each job above ran without errors, and that disks, memory and temperature are fine. Posts **one** message either way. It only reports, it never changes anything. `--dry-run` prints the report. |
+| [`taskman.py`](scripts/taskman.py) | always (service) | Works out how much CPU and RAM each app uses, for the dashboard popups. Read only: it can't stop anything, and it gives app and program names only, never command lines. Anyone on your network can read those numbers on port 8796. |
 
-`powerwatch` ([source](scripts/powerwatch.py)) needs no install, it is part of the stack. It saves a heartbeat every 30 seconds, and after a boot it works out whether the server was shut down normally or lost power. The outages are also logged to `STATE_DIR/power/power-outages.csv`.
+`powerwatch` ([source](scripts/powerwatch.py)) needs no install, it is part of the stack. It saves a heartbeat every 30 seconds, and after a boot it works out whether the server was shut down normally or lost power. The outages are also logged to `STATE_DIR/power/power-outages.csv`, which the night sleep page turns into a chart.
 
 Check on them:
 
 ```bash
 crontab -l                                           # the jobs
-systemctl --user status staggered-start              # the service
+systemctl --user status staggered-start taskman      # the services
 systemctl --user list-timers daily-health.timer      # the next health check
 ./scripts/daily-health.py --dry-run                  # check everything right now
 journalctl --user -u staggered-start -f              # its log
@@ -461,7 +465,11 @@ cp homepage/*.yaml homepage/custom.css homepage/custom.js "$(grep ^APPDATA= .env
 docker compose up -d homepage
 ```
 
-The cards use the API keys from `.env` (`{{HOMEPAGE_VAR_...}}` in [`homepage/services.yaml`](homepage/services.yaml)), so no keys are written in config files. [`custom.css`](homepage/custom.css) is the light "Ice Glass" theme, and [`custom.js`](homepage/custom.js) makes the cards open a popup with live details: who is watching what in Jellyfin, every Uptime Kuma monitor, and the free space on each disk (click the storage number at the top). Delete both files if you prefer Homepage's default look. Edit `widgets.yaml` to put in your own town for the weather.
+The cards use the API keys from `.env` (`{{HOMEPAGE_VAR_...}}` in [`homepage/services.yaml`](homepage/services.yaml)), so no keys are written in config files. [`custom.css`](homepage/custom.css) is the light "Ice Glass" theme, and [`custom.js`](homepage/custom.js) makes the cards open a popup with live details: who is watching what in Jellyfin, every Uptime Kuma monitor, and the free space on each disk (click the storage number at the top). Click the **CPU** or **RAM** number for a small task manager: a 5 minute graph and every app using it, biggest first (needs `taskman.py` from [section 8](#8-install-the-automation)).
+
+Small movements show what is going on: sound bars while Jellyfin plays, a running line while qBittorrent moves data, numbers that slide in when they change. They switch off by themselves if your device is set to reduce motion.
+
+Delete both files if you prefer Homepage's default look. Edit `widgets.yaml` to put in your own town for the weather.
 
 ### Uptime Kuma (`:3001`)
 
@@ -502,11 +510,11 @@ sudo ./scripts/install-night-sleep.sh
 docker compose up -d
 ```
 
-Open `http://SERVER-IP:8797` to stay up longer, skip tonight, or sleep in a few minutes. There is a ready-made dashboard card at the bottom of [`homepage/services.yaml`](homepage/services.yaml). From the command line, `touch ~/.night-sleep-skip` skips one night. The page has no login, so keep it on your home network and tailnet.
+Open `http://SERVER-IP:8797` to stay up longer, skip tonight, or sleep in a few minutes. The same page shows the past: each day as a 24-hour strip (on, asleep, power cut), power uptime, time lost, and a log you can filter and export. There is a ready-made dashboard card at the bottom of [`homepage/services.yaml`](homepage/services.yaml). From the command line, `touch ~/.night-sleep-skip` skips one night. The page has no login, so keep it on your home network and tailnet.
 
 Everything on the server is offline while it sleeps. That is also why the daily search and health check run at 09:00 and 09:30: if your `WAKE_AT` is later, move them in `scripts/install.sh`.
 
-*Updating from the older version with `night-sleep.sh`?* Run the installer again, it replaces the old timer.
+*Updating from the older version with `night-sleep.sh`?* Run the installer again, it replaces the old timer. After any update, run `docker compose up -d` and `docker restart sleepctl` to load the new page.
 
 ### Terminal on your phone (or Claude Code)
 
@@ -553,6 +561,8 @@ Things that went wrong on the original server, so they don't go wrong on yours:
 | Removed a fake and Sonarr grabbed another one | Marking a download as failed starts a new search straight away. Remove it from **Activity → Queue** with *Blocklist* and without searching again, then pick a release yourself with *Interactive Search*. |
 | Disks fill up although the library is small | Seeding torrents whose library file was replaced or deleted still use space. Compare `du -sh /mnt/media/*`, and remove old torrents **with their files** in qBittorrent. |
 | Phone notification shows only `warn.png` or another file name | The message had a card and icons but no plain text. `discord_card.py` sends the text along with the card and removes it from the channel a few seconds later. Update it if yours is older. |
+| CPU or RAM popup says "Couldn't load live data" | The browser can't reach port 8796. Check `systemctl --user status taskman`, and your firewall ([section 3](#3-install-the-os-and-docker)). The dashboard must be opened on port 3000 over plain `http`. |
+| CPU is always around one full core busy | Look at the CPU popup. qBittorrent does this when it keeps a very large number of torrents active at once: remove or pause old ones you no longer want to seed. |
 | Discord webhook returns 403 from a script | Discord blocks Python's default User-Agent. The scripts send their own (see `common.py`). |
 | Pasted a magnet and it's stuck at 0% | Its trackers are often dead. In qBittorrent: right-click → *Edit trackers*, add a few live public trackers (search "newTrackon"). |
 
@@ -590,6 +600,7 @@ The media itself is replaceable (it can be re-downloaded). `APPDATA` is your wat
 │   ├── pool-recover.sh       clean-up after a disk came back
 │   ├── daily-health.py       the morning report
 │   ├── powerwatch.py         power-cut alert (container)
+│   ├── taskman.py            per-app CPU and RAM for the dashboard (service)
 │   ├── fake_check.py         spots programs posing as videos
 │   ├── stuck-torrent-replacer.py
 │   ├── arr-interaction-alert.py
@@ -600,7 +611,7 @@ The media itself is replaceable (it can be re-downloaded). `APPDATA` is your wat
 │   ├── night-sleepd.py       optional: night sleep
 │   ├── install-night-sleep.sh
 │   └── install-web-terminal.sh   optional: terminal in the browser
-├── sleepctl/                 optional: the night sleep page
+├── sleepctl/                 optional: the night sleep + uptime page
 └── homepage/                 dashboard config, theme and popups
 ```
 
