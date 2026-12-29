@@ -98,7 +98,7 @@
     # Night sleep page: remove the # signs if you installed it (scripts/install-night-sleep.sh)
     # - Night sleep:
     #     href: http://{{HOMEPAGE_VAR_SERVER}}:8797
-    #     description: Uptime & sleep schedule
+    #     description: Uptime, power cuts & sleep
     #     icon: mdi-power-sleep-#2998F5
     #     server: my-docker
     #     container: sleepctl

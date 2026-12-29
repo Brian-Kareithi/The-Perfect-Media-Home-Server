@@ -1,184 +1,87 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uptime · Night sleep</title>
 <meta name="theme-color" content="#F3F6FF">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Night sleep</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #F3F6FF; --card: rgba(255,255,255,.78); --solid: #FFFFFF; --soft: #EEF3FC; --line: #DCE5F5;
-    --text: #14264A; --muted: #64748B; --faint: #94A3B8;
-    --accent: #2998F5; --accent-2: #55C8E8; --accent-soft: #E3F0FE;
-    --ok: #13B88C; --ok-soft: #DDF7EF; --warn: #E8912A; --warn-soft: #FDF1DD; --bad: #E5484D; --bad-soft: #FDE7E8;
-    --r-lg: 26px; --r-md: 16px; --r-sm: 12px;
-    --shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 10px 24px -12px rgba(41,72,130,.18), 0 30px 60px -30px rgba(41,98,170,.28);
-  }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0; min-height: 100vh; color: var(--text);
-    font: 15px/1.5 "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased;
-    background:
-      radial-gradient(1100px 600px at 10% -10%, #E4EEFF 0%, transparent 60%),
-      radial-gradient(900px 500px at 110% 0%, #E6F7FC 0%, transparent 55%),
-      var(--bg);
-    background-attachment: fixed;
-  }
-  svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2;
-          stroke-linecap: round; stroke-linejoin: round; }
-
-  .wrap { max-width: 1120px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 22px 40px; }
-
-  /* header */
-  header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
-  .logo { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff;
-          background: linear-gradient(140deg, var(--accent), var(--accent-2)); box-shadow: 0 10px 22px -10px rgba(41,152,245,.7); }
-  .logo svg.i { width: 22px; height: 22px; }
-  header h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; line-height: 1.2; }
-  header p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
-  .back { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none;
-          font-weight: 600; font-size: 13.5px; padding: 8px 12px; border-radius: var(--r-sm); }
-  .back:hover { background: var(--soft); color: var(--text); }
-
-  /* layout */
-  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
-  .stack { display: grid; gap: 18px; }
-  .card { background: var(--card); border: 1px solid rgba(255,255,255,.9); border-radius: var(--r-lg); padding: 24px;
-          box-shadow: var(--shadow); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
-
-  /* status */
-  .status { position: sticky; top: 22px; text-align: center; padding: 28px 24px 24px; }
-  .badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 10px; border-radius: 999px;
-           font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
-           background: var(--accent-soft); color: var(--accent); }
-  .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .badge.cancelled, .badge.done { background: var(--ok-soft); color: var(--ok); }
-  .badge.waiting { background: var(--warn-soft); color: var(--warn); }
-  .badge.offline { background: var(--bad-soft); color: var(--bad); }
-  .badge.scheduled.soon::before { animation: pulse 1.4s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: .25; } }
-
-  .ring { position: relative; width: min(250px, 66vw); aspect-ratio: 1; margin: 22px auto 18px; }
-  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-  .ring .track { stroke: var(--soft); }
-  .ring .bar { stroke: url(#g); transition: stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1), stroke .3s; }
-  .ring.ok .bar { stroke: var(--ok); }
-  .ring.warn .bar { stroke: var(--warn); }
-  .ring.bad .bar { stroke: var(--bad); }
-  .ring .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .ring .mid svg.i { width: 26px; height: 26px; color: var(--accent); margin-bottom: 6px; transform: none; }
-  .ring.ok .mid svg.i { color: var(--ok); } .ring.warn .mid svg.i { color: var(--warn); } .ring.bad .mid svg.i { color: var(--bad); }
-  .count { font-size: clamp(30px, 8vw, 42px); font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-  .count-sub { margin-top: 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-
-  .headline { font-size: 18px; font-weight: 700; margin: 0; }
-  .detail { color: var(--muted); margin: 4px auto 0; max-width: 34ch; font-size: 14px; }
-
-  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 22px; text-align: left; }
-  .fact { background: var(--soft); border-radius: var(--r-md); padding: 12px 14px; min-width: 0; }
-  .fact .k { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 700;
-             letter-spacing: .08em; text-transform: uppercase; }
-  .fact .k svg.i { width: 14px; height: 14px; }
-  .fact .v { font-size: 19px; font-weight: 800; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  /* control sections */
-  .sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-  .sec-icon { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none;
-              background: var(--accent-soft); color: var(--accent); }
-  .sec-icon.ok { background: var(--ok-soft); color: var(--ok); }
-  .sec-icon.warn { background: var(--warn-soft); color: var(--warn); }
-  .sec-head h2 { font-size: 16px; margin: 0; line-height: 1.25; }
-  .sec-head p { margin: 1px 0 0; color: var(--muted); font-size: 13px; }
-
-  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  button { font: inherit; cursor: pointer; border: 0; -webkit-tap-highlight-color: transparent; }
-  .chip { min-height: 46px; padding: 10px 8px; border-radius: var(--r-sm); font-weight: 700; color: var(--text);
-          background: var(--solid); border: 1px solid var(--line); transition: background .15s, border-color .15s, transform .15s, box-shadow .15s; }
-  .chip:hover { border-color: #BFD5F5; background: #F7FAFF; transform: translateY(-1px); box-shadow: 0 8px 16px -12px rgba(41,72,130,.5); }
-  .chip:active { transform: none; }
-
-  .custom { display: flex; gap: 8px; margin-top: 10px; }
-  .stepper { flex: 1; display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--solid); min-width: 0; }
-  .stepper button { width: 44px; height: 46px; display: grid; place-items: center; color: var(--muted); background: transparent; border-radius: var(--r-sm); }
-  .stepper button:hover { color: var(--text); background: var(--soft); }
-  .stepper input { flex: 1; min-width: 0; width: 100%; border: 0; background: transparent; text-align: center; font: inherit;
-                   font-weight: 800; font-size: 17px; color: var(--text); outline: none; -moz-appearance: textfield; }
-  .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  .stepper .unit { color: var(--muted); font-size: 13px; font-weight: 600; margin-right: 4px; }
-  .stepper:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(41,152,245,.15); }
-
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px;
-         border-radius: var(--r-sm); font-weight: 700; white-space: nowrap; transition: transform .15s, box-shadow .15s, filter .15s; }
-  .btn:hover { transform: translateY(-1px); }
-  .btn:active { transform: none; }
-  .btn.primary { color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 10px 20px -12px rgba(41,152,245,.9); }
-  .btn.primary:hover { filter: brightness(1.04); box-shadow: 0 14px 24px -12px rgba(41,152,245,.9); }
-  .btn.ghost { background: var(--soft); color: var(--text); }
-  .btn.ghost:hover { background: #E4ECFA; }
-  .btn.danger { background: var(--bad-soft); color: #B4232A; }
-  .btn.good { background: var(--ok-soft); color: #0E8F6C; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  button:disabled { opacity: .45; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
-  .note { margin: 12px 2px 0; color: var(--faint); font-size: 12.5px; display: flex; gap: 6px; align-items: flex-start; }
-  .note svg.i { width: 14px; height: 14px; margin-top: 2px; }
-
-  footer { text-align: center; color: var(--faint); font-size: 12.5px; margin-top: 26px; }
-
-  /* dialog + toast */
-  .dlg { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(20,38,74,.28);
-         -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
-  .dlg.open { opacity: 1; pointer-events: auto; }
-  .dlg-box { width: min(380px, 100%); background: var(--solid); border-radius: 22px; padding: 22px; box-shadow: 0 30px 60px -20px rgba(20,38,74,.45);
-             transform: translateY(8px) scale(.98); transition: transform .2s; }
-  .dlg.open .dlg-box { transform: none; }
-  .dlg-box h3 { margin: 0 0 6px; font-size: 18px; }
-  .dlg-box p { margin: 0 0 18px; color: var(--muted); }
-  .dlg-box .row2 .btn { width: 100%; }
-  .toast { position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0;
-           display: flex; align-items: center; gap: 8px; background: var(--text); color: #fff; padding: 11px 16px; border-radius: 14px;
-           font-weight: 600; font-size: 14px; transition: .25s; pointer-events: none; max-width: calc(100vw - 32px); z-index: 30;
-           box-shadow: 0 16px 30px -14px rgba(20,38,74,.6); }
-  .toast.show { opacity: 1; transform: translate(-50%, 0); }
-  .toast.err { background: var(--bad); }
-
-  /* responsive */
-  @media (max-width: 900px) {
-    .grid { grid-template-columns: 1fr; }
-    .status { position: static; }
-  }
-  @media (max-width: 520px) {
-    .wrap { padding: max(18px, env(safe-area-inset-top)) 14px 32px; }
-    header { margin-bottom: 16px; }
-    header p { display: none; }
-    .card { padding: 18px; border-radius: 22px; }
-    .status { padding: 22px 16px 18px; }
-    .ring { margin: 16px auto 12px; }
-    .chips { grid-template-columns: repeat(2, 1fr); }
-    .facts { gap: 8px; }
-    .fact { padding: 10px 11px; }
-    .fact .v { font-size: 16px; }
-    .custom { flex-direction: column; }
-    .custom .btn { width: 100%; }
-    .row2 { grid-template-columns: 1fr; }
-    .back span { display: none; }
-  }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+body{margin:0;background:#F3F6FF}a{color:#14264A}a:hover{color:#1569C2}*{box-sizing:border-box}
+.pg{--f:0 0 0 1px rgba(150,180,230,.2),0 1px 2px rgba(20,38,74,.05),0 6px 14px -4px rgba(41,72,130,.1),0 20px 40px -16px rgba(41,98,170,.26);--e:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35);--gap:clamp(12px,1.25vw,20px);--pad:clamp(14px,1.4vw,24px);position:relative;min-height:100vh;color:#14264A;font:500 clamp(13px,.45vw + 7.6px,16px)/1.4 "Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.wave{position:fixed;top:0;height:100%;width:clamp(150px,33vw,760px);pointer-events:none}
+.card,.glass{position:relative;border:1px solid rgba(255,255,255,.95);border-radius:22px;background:linear-gradient(155deg,rgba(255,255,255,.62),rgba(255,255,255,.3) 48%,rgba(232,242,255,.46));-webkit-backdrop-filter:blur(20px) saturate(190%);backdrop-filter:blur(20px) saturate(190%);box-shadow:inset 0 1.5px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.35),inset 0 16px 26px -20px #fff,inset 0 -26px 44px -34px rgba(41,152,245,.5),0 0 0 1px rgba(140,172,226,.24),0 2px 4px rgba(20,38,74,.05),0 14px 26px -10px rgba(41,72,130,.18),0 36px 60px -26px rgba(41,98,170,.42);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.res::after,.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%) 150% 0/250% 100% no-repeat}@media (hover:hover){a.card:hover{transform:translateY(-4px)}.glass:hover::after{animation:shine .9s ease both}}@keyframes shine{0%,100%{opacity:0}30%{opacity:1}0%{background-position:150% 0}100%{background-position:-50% 0}}
+.sec{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+.pill{align-self:flex-start;display:inline-flex;align-items:center;gap:9px;margin:0;padding:8px 15px 8px 12px;border-radius:999px;background:rgba(255,255,255,.8);box-shadow:var(--e),var(--f);font-size:max(11.5px,.74em);font-weight:700;letter-spacing:.14em;line-height:1;text-transform:uppercase}
+.dot{width:8px;height:8px;border-radius:50%;background:#2998F5;box-shadow:0 0 0 3px #E3F0FE}
+.ico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;box-shadow:inset 0 1px 0 #fff,0 2px 6px -2px rgba(41,72,130,.2)}
+.glass{border-radius:26px;padding:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 14px 8px 10px;border-radius:15px;background:rgba(255,255,255,.55);box-shadow:var(--e),0 0 0 1px rgba(150,180,230,.16),0 6px 14px -8px rgba(41,72,130,.2)}
+.tv{font-size:1.08em;font-weight:700;line-height:1.15;white-space:nowrap}.tl,.rn{font-size:max(11px,.72em);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5A6A82;white-space:nowrap}
+.in{position:relative;max-width:min(1720px,100%);margin:0 auto;padding:clamp(14px,2.4vh,30px) clamp(14px,4.5vw,80px);display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.head{display:flex;align-items:center;gap:13px;min-width:0}.head h1{margin:0;font-size:1.5em;font-weight:700;letter-spacing:-.02em;line-height:1.2}.head p{margin:2px 0 0;color:#5A6A82}
+.back{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 17px;border:0;border-radius:13px;font-weight:700;white-space:nowrap;text-decoration:none;color:#14264A;background:rgba(255,255,255,.78);box-shadow:var(--e),var(--f);transition:background .2s,transform .2s}.btn:hover{background:#fff;color:#1569C2}.btn:active{transform:scale(.98)}
+.btn.main{background:#1569C2;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 22px -12px rgba(21,105,194,.8)}.btn.main:hover{background:#115AA8}.btn.stop{color:#A32A33}.btn.ok{color:#0B6E57}
+.btn:disabled{opacity:.5;cursor:default}.btn.sm{min-height:36px;padding:0 13px;border-radius:11px;font-size:.92em}
+:focus-visible{outline:3px solid #2998F5;outline-offset:2px}
+.mute{color:#5A6A82}.scr{overflow:auto;scrollbar-width:thin;scrollbar-color:#B9CAE6 transparent}
+@media (max-width:639px){.wave{width:38vw;opacity:.6}}
+@media (min-width:2000px) and (min-height:1000px){.pg{font-size:21px}.in{max-width:2240px}.ico{width:46px;height:46px}.ico svg{width:23px;height:23px}.btn{min-height:58px}.btn.sm{min-height:46px}}
+.state{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:#14264A;white-space:nowrap}.pulse{width:8px;height:8px;border-radius:50%;background:#13B88C;animation:pulse 2.4s infinite}.pg{--ease:cubic-bezier(.22,.8,.24,1)}.in{grid-template-areas:"head" "tools" "now" "ctl" "hist" "log"}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tools,.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}.bar{justify-content:space-between}.bar .pill{align-self:auto}
+.seg{position:relative;display:flex;align-items:center;padding:4px;border-radius:14px;background:rgba(255,255,255,.7);box-shadow:var(--e),var(--f)}
+.seg button{position:relative;z-index:1;min-height:34px;padding:0 13px;border:0;border-radius:10px;background:none;font-weight:600;font-size:.94em;color:#5A6A82;white-space:nowrap;transition:color .25s}.seg button:hover{color:#14264A}.seg button[aria-pressed=true]{color:#fff}
+.seg .thumb{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:10px;background:#1569C2;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 12px -6px rgba(21,105,194,.8);transition:transform .35s var(--ease),width .35s var(--ease),opacity .2s}
+.s3{padding:9px 12px;border-radius:15px;background:rgba(255,255,255,.55);box-shadow:var(--e),0 0 0 1px rgba(150,180,230,.16);min-width:0}.s3 b{display:block;font-size:1.35em;letter-spacing:-.02em;line-height:1.25;white-space:nowrap}.s3 .mute{font-size:max(11.5px,.8em);line-height:1.3}
+.now{--t:41,152,245;padding:var(--pad);display:grid;gap:12px}.now.ok{--t:19,184,140}.now.warn{--t:232,145,42}.now.bad{--t:229,72,77}
+.hero{display:flex;align-items:center;gap:16px;min-width:0}.hero>div:nth-child(2){flex:1;min-width:0}
+.orb{--o:62px;display:grid;place-items:center;flex:none;width:var(--o);height:var(--o);border-radius:50%;color:rgb(var(--t));background:radial-gradient(circle at 35% 28%,#fff,rgba(var(--t),.22));box-shadow:inset 0 2px 3px #fff,0 0 0 7px rgba(var(--t),.08),0 12px 26px -8px rgba(var(--t),.55);margin:7px}#mid-icon{width:calc(var(--o)*.46);height:calc(var(--o)*.46)}
+.count{font-size:clamp(36px,2.1vw + 15px,58px);font-weight:700;letter-spacing:-.04em;word-spacing:.1em;line-height:1;white-space:nowrap}.u{margin-top:5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:max(11px,.74em);color:#5A6A82}
+.badge{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:99px;background:rgba(255,255,255,.8);box-shadow:var(--e),var(--f);font-weight:700;font-size:.88em;color:#1569C2;white-space:nowrap}.badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}.badge.cancelled,.badge.done{color:#0B7F64}.badge.waiting{color:#9A5B06}.badge.offline{color:#A32A33}.badge.soon::before{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}
+.say{margin:0}.say b{font-weight:700}.say span{color:#5A6A82}
+.tb{position:relative;height:14px;border-radius:9px;background:#DCE6F6;margin-top:24px}.tb>i{position:absolute;top:0;bottom:0}#t-on{left:0;border-radius:9px;background:#BFE3FF}#t-gone{left:0;border-radius:9px 0 0 9px;background:#2998F5}#t-off{right:0;border-radius:0 9px 9px 0;background:#5A50CF;opacity:.85}.tb>#t-now{top:-5px;bottom:auto;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;border:6px solid #1569C2;box-shadow:0 6px 14px -4px rgba(21,105,194,.7)}
+#t-lab{position:absolute;bottom:calc(100% + 7px);transform:translateX(-50%);font-weight:700;color:#5A50CF;white-space:nowrap;font-size:.92em}.tx{display:flex;justify-content:space-between;margin-top:7px;color:#5A6A82;font-weight:600;font-size:.92em}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.three .s3{padding:7px 12px}
+.stack{display:grid;gap:var(--gap)}.ctl .card{padding:clamp(12px,1.1vw,18px);display:flex;flex-direction:column;gap:10px}
+.sh{display:flex;align-items:center;gap:11px}.sh h2{margin:0;font-size:1.06em;font-weight:700;line-height:1.25}.sh p{margin:1px 0 0;color:#5A6A82;font-size:.92em;line-height:1.3}
+.chips,.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ctl .btn{padding:0 10px}.custom{display:flex;gap:8px}.custom .btn{flex:none;padding:0 14px}
+.stepper{flex:1;display:flex;align-items:center;min-width:0;height:44px;border-radius:13px;background:rgba(255,255,255,.78);box-shadow:var(--e),var(--f)}.stepper button{flex:none;width:38px;height:44px;display:grid;place-items:center;border:0;background:none;color:#5A6A82;border-radius:13px}.stepper button:hover{color:#1569C2}.stepper input{flex:1;width:100%;min-width:0;padding:0;border:0;outline:0;background:none;text-align:center;font-weight:700;-moz-appearance:textfield}.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}.stepper .unit{color:#5A6A82;font-size:.9em}.stepper:focus-within{outline:3px solid #2998F5;outline-offset:2px}
+.histc{padding:var(--pad);display:flex;flex-direction:column;gap:14px;min-height:0}.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.dr{display:grid;grid-template-columns:94px minmax(0,1fr) 74px;align-items:center;gap:10px;width:100%;flex:1 0 30px;max-height:46px;padding:0 6px;border:0;border-radius:10px;background:none;text-align:left}.dr:hover{background:rgba(41,152,245,.1)}.dr[aria-pressed=true]{background:rgba(41,152,245,.18)}.dn{font-weight:600;white-space:nowrap}.dv{text-align:right;font-weight:600;font-size:.92em;color:#0B7F64;white-space:nowrap}.dv.bad{color:#A32A33}
+.db{position:relative;height:18px;border-radius:7px;overflow:hidden;background:#DCE6F6}.db i{position:absolute;top:0;bottom:0}.db .on{background:#5DB2F8}.db .zz{background:#5A50CF}.db .cut{background:#E5484D;min-width:3px;box-shadow:0 0 0 1px #fff}
+.rows{display:flex;flex-direction:column;min-height:0;margin:0 -6px}.ax{display:grid;grid-template-columns:94px minmax(0,1fr) 74px;gap:10px;margin-top:-8px}.ax div{grid-column:2;display:flex;justify-content:space-between;color:#5A6A82;font-size:11px}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;color:#5A6A82;font-weight:600;font-size:.9em}.key span{display:inline-flex;align-items:center;gap:6px}.key i{width:11px;height:11px;border-radius:4px}
+.logc{padding:4px var(--pad) 10px;min-height:0}.log table{width:100%;border-collapse:separate;border-spacing:0}.log th,.log td{height:36px;padding:3px 10px 3px 0;border-bottom:1px solid rgba(160,185,225,.35);white-space:nowrap;text-align:left;font-weight:600}.log th{height:32px;font-size:max(11px,.72em);letter-spacing:.06em;text-transform:uppercase;color:#5A6A82}.log td:last-child,.log th:last-child{padding-right:0;text-align:right}.log tbody tr:last-child td{border-bottom:0}.log small{font-size:.92em;font-weight:500;color:#5A6A82}.empty{color:#5A6A82;padding:14px 0;margin:0}
+#tip{position:fixed;z-index:20;pointer-events:none;background:#fff;color:#14264A;border-radius:12px;padding:9px 12px;font-size:12px;line-height:1.45;box-shadow:0 0 0 1px rgba(150,180,230,.35),0 14px 30px -10px rgba(41,72,130,.45);opacity:0;transition:opacity .15s;white-space:nowrap}#tip.show{opacity:1}#tip b{display:block;font-size:13px}
+.dlg{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(20,38,74,.28);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;z-index:25}.dlg.open{opacity:1;visibility:visible}.dlg-box{width:min(390px,100%);padding:24px;border-radius:24px;background:rgba(255,255,255,.94);box-shadow:var(--e),0 30px 60px -20px rgba(20,38,74,.45)}.dlg-box h3{margin:0 0 6px;font-size:1.25em}.dlg-box p{margin:0 0 18px;color:#5A6A82}
+.toast{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;display:flex;align-items:center;gap:8px;padding:12px 17px;border-radius:15px;background:#14264A;color:#fff;font-weight:600;transition:.25s;pointer-events:none;max-width:calc(100vw - 32px);z-index:30;box-shadow:0 16px 30px -14px rgba(20,38,74,.6)}.toast.show{opacity:1;transform:translate(-50%,0)}.toast.err{background:#A32A33}
+@media (max-width:639px){.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px}.badge{order:-1;grid-column:1/-1;justify-self:start}.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.dr,.ax{grid-template-columns:78px minmax(0,1fr) 58px;gap:7px}.dr{flex-basis:40px;font-size:.94em}.seg{flex:1}.seg button{flex:1;min-height:40px;padding:0 6px}.ax span:nth-child(even){display:none}.log th,.log td{height:42px;padding-right:6px;font-size:.96em}.log th{font-size:11px;letter-spacing:.02em}}
+@media (max-width:359px){.log th,.log td{font-size:12px;padding-right:4px}.three .s3{padding:7px 8px}}
+@media (min-width:640px) and (max-width:1099px){.stack{grid-template-columns:repeat(2,minmax(0,1fr))}.stack .card:last-child{grid-column:1/-1}}
+@media (max-width:1099px){.left,.right{display:contents}.nowsec{grid-area:now}.ctl{grid-area:ctl}.hist{grid-area:hist}.log{grid-area:log}}
+@media (min-width:1100px){.in{grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head tools" "left right"}.tools{justify-content:flex-end;flex-wrap:nowrap}.left,.right{display:flex;flex-direction:column;gap:var(--gap);min-height:0;min-width:0}.left{grid-area:left}.right{grid-area:right}.hist,.log{flex:1;min-height:0}.histc{flex:1}.rows{flex:1;overflow:auto;min-height:150px;scrollbar-width:none}.logc{flex:1;overflow:auto;min-height:150px}.log thead th{position:sticky;top:-4px;background:rgba(248,251,255,.75);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.stack{grid-template-columns:repeat(3,minmax(0,1fr))}.stack .row{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1100px) and (min-height:760px){.pg{height:100vh;overflow:hidden}.in{height:100%}}
+@media (min-width:1100px) and (max-width:1339px){.in{padding-inline:28px}.ctl .ico{display:none}.custom .btn svg{display:none}.stepper .unit{display:none}}
+@media (min-width:1100px) and (max-height:900px){.now{gap:8px;padding-block:13px}.histc{gap:10px;padding-block:14px}.kp .s3{padding:6px 12px}.ctl .btn,.stepper,.stepper button{min-height:38px;height:38px}.ctl .card{gap:8px;padding-block:12px}.log td{height:32px}.dr{flex-basis:27px}.orb{--o:52px}}
+@media (min-width:2000px) and (min-height:1000px){.stepper,.stepper button{height:58px}.db{height:26px}.dr,.ax{grid-template-columns:130px minmax(0,1fr) 110px}.dr{max-height:64px}.ax div{font-size:15px}.log td{height:50px}.orb{--o:92px}.tb{height:20px}.tb>#t-now{top:-3px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2998F5"/><stop offset="1" stop-color="#55C8E8"/></linearGradient>
-    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+<div class="pg">
+<svg class="wave" aria-hidden="true" style="left:0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 1000" preserveAspectRatio="none" fill="none"> <defs> <linearGradient id="w0f1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#BFDAF8" stop-opacity=".42"/><stop offset="1" stop-color="#BFDAF8" stop-opacity="0"/></linearGradient> <linearGradient id="w0f2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#D4D8FA" stop-opacity=".40"/><stop offset=".75" stop-color="#D4D8FA" stop-opacity="0"/></linearGradient> <linearGradient id="w0l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2998F5" stop-opacity=".05"/><stop offset=".5" stop-color="#2998F5" stop-opacity=".22"/><stop offset="1" stop-color="#7C83F2" stop-opacity=".06"/></linearGradient> </defs> <path d="M0 0H150C100 140 190 280 130 430S30 650 95 800S170 950 130 1000H0Z" fill="url(#w0f1)"/> <path d="M0 560C70 640 40 790 150 880S330 970 380 1000H0Z" fill="url(#w0f2)"/> <path d="M0 0H260C190 40 110 70 70 150S30 290 0 320Z" fill="url(#w0f1)" opacity=".7"/> <path d="M95 0C150 150 50 310 110 470S220 720 150 880S110 980 125 1000" stroke="url(#w0l)" stroke-width="1.3"/> <path d="M55 0C110 160 15 330 70 490S170 740 100 900" stroke="url(#w0l)" stroke-width="1"/> <path d="M0 610C90 670 70 800 190 880S340 960 395 1000" stroke="url(#w0l)" stroke-width="1.1"/> <path d="M300 0C230 50 130 80 85 160S40 290 0 340" stroke="url(#w0l)" stroke-width="1"/> </svg>
+<svg class="wave" aria-hidden="true" style="right:0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 1000" preserveAspectRatio="none" fill="none"> <defs> <linearGradient id="w1f1" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#C3DDF9" stop-opacity=".45"/><stop offset="1" stop-color="#C3DDF9" stop-opacity="0"/></linearGradient> <linearGradient id="w1f2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D0D4FA" stop-opacity=".42"/><stop offset=".75" stop-color="#D0D4FA" stop-opacity="0"/></linearGradient> <linearGradient id="w1l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C83F2" stop-opacity=".06"/><stop offset=".5" stop-color="#2998F5" stop-opacity=".22"/><stop offset="1" stop-color="#55C8E8" stop-opacity=".06"/></linearGradient> </defs> <path d="M400 0H140C210 130 120 270 195 420S360 640 300 800S230 950 270 1000H400Z" fill="url(#w1f1)"/> <path d="M400 0H110C180 45 280 75 330 170S375 320 400 360Z" fill="url(#w1f2)"/> <path d="M400 650C340 710 350 830 250 890S90 960 40 1000H400Z" fill="url(#w1f2)" opacity=".8"/> <path d="M305 0C250 150 350 310 290 470S180 720 250 880S290 980 275 1000" stroke="url(#w1l)" stroke-width="1.3"/> <path d="M345 0C290 160 385 330 330 490S230 740 300 900" stroke="url(#w1l)" stroke-width="1"/> <path d="M80 0C160 50 270 80 315 175S365 320 400 370" stroke="url(#w1l)" stroke-width="1"/> <path d="M400 690C320 740 330 850 220 900S70 965 10 1000" stroke="url(#w1l)" stroke-width="1.1"/> </svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -192,123 +95,39 @@
     <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0M12 2v7M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M8 6l4-4 4 4"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
-    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
-  </defs>
-</svg>
-
-<div class="wrap">
-  <header>
-    <div class="logo"><svg class="i"><use href="#i-moon"/></svg></div>
-    <div>
-      <h1>Night sleep</h1>
-      <p>Sleeps at <span class="t-sleep">night</span>, wakes itself at <span class="t-wake">morning</span>. Change tonight's plan here.</p>
-    </div>
-    <a class="back" id="back" href="#"><svg class="i"><use href="#i-left"/></svg><span>Dashboard</span></a>
-  </header>
-
-  <div class="grid">
-    <section class="card status" aria-live="polite">
-      <span class="badge" id="badge">Loading</span>
-      <div class="ring" id="ring">
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="9"/>
-          <circle class="bar" id="bar" cx="60" cy="60" r="52" fill="none" stroke-width="9" stroke-linecap="round"
-                  stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
-        </svg>
-        <div class="mid">
-          <svg class="i" id="mid-icon"><use href="#i-moon"/></svg>
-          <div class="count" id="count">–</div>
-          <div class="count-sub" id="count-sub">until sleep</div>
-        </div>
-      </div>
-      <p class="headline" id="headline">Checking the schedule…</p>
-      <p class="detail" id="detail"></p>
-      <div class="facts">
-        <div class="fact"><div class="k"><svg class="i"><use href="#i-moon"/></svg>Sleeps</div><div class="v" id="f-sleep">–</div></div>
-        <div class="fact"><div class="k"><svg class="i"><use href="#i-sunrise"/></svg>Wakes</div><div class="v" id="f-wake">–</div></div>
-        <div class="fact"><div class="k"><svg class="i"><use href="#i-up"/></svg>Uptime</div><div class="v" id="f-up">–</div></div>
-      </div>
-    </section>
-
-    <div class="stack">
-      <section class="card">
-        <div class="sec-head">
-          <div class="sec-icon"><svg class="i"><use href="#i-clock"/></svg></div>
-          <div><h2>Stay up longer</h2><p>Push tonight's sleep later. Tap again to add more.</p></div>
-        </div>
-        <div class="chips">
-          <button class="chip" data-act="extend" data-min="15">+15 min</button>
-          <button class="chip" data-act="extend" data-min="30">+30 min</button>
-          <button class="chip" data-act="extend" data-min="60">+1 hour</button>
-          <button class="chip" data-act="extend" data-min="120">+2 hours</button>
-        </div>
-        <div class="custom">
-          <div class="stepper">
-            <button type="button" data-step="ext-min" data-by="-15" aria-label="Less"><svg class="i"><use href="#i-minus"/></svg></button>
-            <input type="number" id="ext-min" min="1" max="480" value="45" inputmode="numeric" aria-label="Minutes to add">
-            <span class="unit">min</span>
-            <button type="button" data-step="ext-min" data-by="15" aria-label="More"><svg class="i"><use href="#i-plus"/></svg></button>
-          </div>
-          <button class="btn primary" data-act="extend" data-from="ext-min"><svg class="i"><use href="#i-plus"/></svg>Add time</button>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="sec-head">
-          <div class="sec-icon warn"><svg class="i"><use href="#i-power"/></svg></div>
-          <div><h2>Sleep soon</h2><p>Put the server to sleep shortly. It wakes at the usual time.</p></div>
-        </div>
-        <div class="chips">
-          <button class="chip" data-act="sleep" data-min="2">In 2 min</button>
-          <button class="chip" data-act="sleep" data-min="5">In 5 min</button>
-          <button class="chip" data-act="sleep" data-min="10">In 10 min</button>
-          <button class="chip" data-act="sleep" data-min="30">In 30 min</button>
-        </div>
-        <div class="custom">
-          <div class="stepper">
-            <button type="button" data-step="sleep-min" data-by="-5" aria-label="Less"><svg class="i"><use href="#i-minus"/></svg></button>
-            <input type="number" id="sleep-min" min="1" max="720" value="15" inputmode="numeric" aria-label="Minutes until sleep">
-            <span class="unit">min</span>
-            <button type="button" data-step="sleep-min" data-by="5" aria-label="More"><svg class="i"><use href="#i-plus"/></svg></button>
-          </div>
-          <button class="btn primary" data-act="sleep" data-from="sleep-min"><svg class="i"><use href="#i-power"/></svg>Sleep in…</button>
-        </div>
-        <p class="note"><svg class="i"><use href="#i-info"/></svg>Doesn't wait for anyone watching Jellyfin.</p>
-      </section>
-
-      <section class="card">
-        <div class="sec-head">
-          <div class="sec-icon ok"><svg class="i"><use href="#i-sun"/></svg></div>
-          <div><h2>Tonight</h2><p>Keep the server on all night, or go back to the normal schedule.</p></div>
-        </div>
-        <div class="row2">
-          <button class="btn danger" id="cancel" data-act="cancel"><svg class="i"><use href="#i-ban"/></svg>Cancel tonight's sleep</button>
-          <button class="btn good" id="resume" data-act="resume" hidden><svg class="i"><use href="#i-check"/></svg>Turn sleep back on</button>
-          <button class="btn ghost" data-act="reset"><svg class="i"><use href="#i-reset"/></svg>Back to <span class="t-sleep">normal</span></button>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <footer>Changes reach the server within a few seconds and are posted to Discord. Everything resets in the morning.</footer>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol></defs></svg>
+<main class="in">
+<header class="head" style="grid-area:head"><a href="#" id="back" aria-label="Back to the dashboard" class="card back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M15 18l-6-6 6-6"/></svg></a><div style="min-width:0"><h1>Uptime</h1><p><span class="state"><span class="pulse"></span><span id="pw">Checking power…</span></span></p></div></header>
+<nav class="tools" style="grid-area:tools" aria-label="Filters"><div class="seg" id="range" aria-label="Period"><span class="thumb"></span><button data-v="7">7 days</button><button data-v="14">14 days</button><button data-v="30">30 days</button><button data-v="all">All</button></div><button class="btn" id="exp">Export</button></nav>
+<div class="left">
+<section class="sec hist"><div class="bar"><h2 class="pill"><span class="dot"></span>Day by day</h2><button class="btn sm" id="picked" hidden></button><div class="key"><span><i style="background:#5DB2F8"></i>On</span><span><i style="background:#5A50CF"></i>Asleep</span><span><i style="background:#E5484D"></i>Power cut</span></div></div>
+<div class="card histc"><div class="kp"><div class="s3"><div class="tl">Power uptime</div><b id="k-on">–</b><div class="mute" id="k-ons">of all hours</div></div><div class="s3"><div class="tl">Power cuts</div><b id="k-cut">–</b><div class="mute" id="k-cuts"></div></div><div class="s3"><div class="tl">Time lost</div><b id="k-lost">–</b><div class="mute" id="k-losts"></div></div><div class="s3"><div class="tl">Slept</div><b id="k-zz">–</b><div class="mute" id="k-zzs"></div></div></div>
+<div class="rows scr" id="rows"><p class="empty">Loading…</p></div>
+<div class="ax" aria-hidden="true"><div><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div></div></div></section>
+<section class="sec ctl"><h2 class="pill"><span class="dot"></span>Change tonight</h2>
+<div class="stack">
+<section class="card"><div class="sh"><span class="ico" style="color:#1569C2;background:#E3F0FE"><svg class="i"><use href="#i-clock"/></svg></span><div><h2>Stay up longer</h2><p>Tap again to add more.</p></div></div><div class="chips"><button class="btn" data-act="extend" data-min="15">+15 min</button><button class="btn" data-act="extend" data-min="30">+30 min</button><button class="btn" data-act="extend" data-min="60">+1 hour</button><button class="btn" data-act="extend" data-min="120">+2 hours</button></div><div class="custom"><div class="stepper"><button type="button" data-step="ext-min" data-by="-15" aria-label="Less"><svg class="i"><use href="#i-minus"/></svg></button><input type="number" id="ext-min" min="1" max="480" value="45" inputmode="numeric" aria-label="Minutes to add"><span class="unit">min</span><button type="button" data-step="ext-min" data-by="15" aria-label="More"><svg class="i"><use href="#i-plus"/></svg></button></div><button class="btn main" data-act="extend" data-from="ext-min">Add</button></div></section>
+<section class="card"><div class="sh"><span class="ico" style="color:#9A5B06;background:#FDF1DD"><svg class="i"><use href="#i-power"/></svg></span><div><h2>Sleep soon</h2><p>Ignores viewers.</p></div></div><div class="chips"><button class="btn" data-act="sleep" data-min="2">In 2 min</button><button class="btn" data-act="sleep" data-min="5">In 5 min</button><button class="btn" data-act="sleep" data-min="10">In 10 min</button><button class="btn" data-act="sleep" data-min="30">In 30 min</button></div><div class="custom"><div class="stepper"><button type="button" data-step="sleep-min" data-by="-5" aria-label="Less"><svg class="i"><use href="#i-minus"/></svg></button><input type="number" id="sleep-min" min="1" max="720" value="15" inputmode="numeric" aria-label="Minutes until sleep"><span class="unit">min</span><button type="button" data-step="sleep-min" data-by="5" aria-label="More"><svg class="i"><use href="#i-plus"/></svg></button></div><button class="btn main" data-act="sleep" data-from="sleep-min">Sleep</button></div></section>
+<section class="card"><div class="sh"><span class="ico" style="color:#0B7F64;background:#DDF7EF"><svg class="i"><use href="#i-sun"/></svg></span><div><h2>All night</h2><p>Resets at <span class="t-wake">wake time</span>.</p></div></div><div class="row"><button class="btn stop" id="cancel" data-act="cancel"><svg class="i"><use href="#i-ban"/></svg>Cancel tonight</button><button class="btn ok" id="resume" data-act="resume" hidden><svg class="i"><use href="#i-check"/></svg>Turn back on</button><button class="btn" data-act="reset"><svg class="i"><use href="#i-reset"/></svg>Back to <span class="t-sleep">normal</span></button></div></section>
+</div></section>
 </div>
-
-<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
-  <div class="dlg-box">
-    <h3 id="dlg-t"></h3>
-    <p id="dlg-p"></p>
-    <div class="row2">
-      <button class="btn ghost" id="dlg-no">Not now</button>
-      <button class="btn primary" id="dlg-yes">Confirm</button>
-    </div>
-  </div>
+<div class="right">
+<section class="sec nowsec"><h2 class="pill"><span class="dot"></span>Tonight</h2>
+<div class="card now" id="now"><div class="hero"><div class="orb"><svg class="i" id="mid-icon" aria-hidden="true"></svg></div><div><div class="count" id="count">–</div><div class="u" id="count-sub">until sleep</div></div><span class="badge" id="badge">Loading</span></div>
+<p class="say"><b id="headline" role="status">Checking the schedule…</b> <span id="detail"></span></p>
+<div class="trk"><div class="tb" id="track" role="img" aria-label="Today"><i id="t-on"></i><i id="t-gone"></i><i id="t-off"></i><i id="t-now"></i><span id="t-lab" hidden></span></div><div class="tx"><span id="t-a">–</span><span id="t-b">–</span></div></div>
+<div class="three"><div class="s3"><div class="tl">Sleeps</div><b id="f-sleep">–</b></div><div class="s3"><div class="tl">Wakes</div><b id="f-wake">–</b></div><div class="s3"><div class="tl">Uptime</div><b id="f-up">–</b></div></div></div></section>
+<section class="sec log"><div class="bar"><div class="seg" id="tab" aria-label="Log"><span class="thumb"></span><button data-v="days">Days</button><button data-v="cuts">Power cuts</button><button data-v="nights">Nights</button></div><span class="mute" id="since"></span></div>
+<div class="card logc scr" tabindex="0" aria-label="Log"><div id="table"></div></div></section>
 </div>
+</main></div>
+<div id="tip" role="tooltip"></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><div class="dlg-box"><h3 id="dlg-t"></h3><p id="dlg-p"></p><div class="row"><button class="btn" id="dlg-no">Not now</button><button class="btn main" id="dlg-yes">Confirm</button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
-
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var S = null, C = 326.73, WINDOW = 6 * 3600;
+  var S = null;
   $("back").href = location.protocol + "//" + location.hostname + ":3000/";
 
   function dur(sec, withSec) {
@@ -319,8 +138,8 @@
     if (m) return withSec ? m + "m " + String(s).padStart(2, "0") + "s" : m + "m";
     return s + "s";
   }
-  function hm(ts) { return ts ? new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : "–"; }
-  function icon(id) { $("mid-icon").innerHTML = '<use href="#i-' + id + '"/>'; }
+  function hm(ts) { return ts ? new Date(ts * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: S && S.tz || undefined }) : "–"; }
+  function icon(id) { var m = $("mid-icon"); if (m.dataset.i !== id) { m.dataset.i = id; m.innerHTML = '<use href="#i-' + id + '"/>'; } }
 
   var tT;
   function toast(msg, err) {
@@ -342,6 +161,21 @@
   $("dlg-yes").onclick = function () { var cb = pending; closeDlg(); if (cb) cb(); };
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDlg(); });
 
+  /* the day from one wake time to the next: awake, asleep, and where we are now */
+  function track(now, st) {
+    if (S.base_hm) document.querySelectorAll(".t-sleep").forEach(function (x) { x.textContent = S.base_hm; });
+    if (S.wake_hm) document.querySelectorAll(".t-wake").forEach(function (x) { x.textContent = S.wake_hm; });
+    var end = S.wake_at;
+    if (!end || end <= now) { var d = new Date(now * 1000); var w = (S.wake_hm || "07:30").split(":"); d.setHours(+w[0], +w[1], 0, 0); if (d / 1000 <= now) d.setDate(d.getDate() + 1); end = d / 1000; }
+    var start = end - 86400, at = function (t) { return Math.max(0, Math.min(100, (t - start) / 864)); };
+    var sl = S.sleep_at && S.sleep_at < end && ["scheduled", "waiting", "asleep"].indexOf(st) >= 0 ? at(S.sleep_at) : 100;
+    $("t-on").style.width = "100%"; $("t-off").style.left = sl + "%"; $("t-gone").style.width = Math.min(at(now), sl) + "%";
+    $("t-now").style.left = at(now) + "%";
+    $("t-lab").hidden = sl === 100; $("t-lab").textContent = "Sleep " + hm(S.sleep_at); $("t-lab").style.left = Math.max(12, Math.min(88, sl)) + "%";
+    $("t-a").textContent = hm(start); $("t-b").textContent = hm(end);
+    $("track").setAttribute("aria-label", "Now " + hm(now) + (sl === 100 ? ", staying on" : ", sleeps at " + hm(S.sleep_at)) + ", next wake " + hm(end));
+  }
+
   function paint() {
     if (!S) return;
     var now = Date.now() / 1000 + S._skew, st = S.state, left = S.sleep_at ? S.sleep_at - now : null;
@@ -351,43 +185,40 @@
     var b = $("badge"); b.textContent = badge;
     b.className = "badge " + st + (st === "scheduled" && left != null && left < 900 ? " soon" : "");
 
-    var ring = $("ring"), frac = 0, count = "–", sub = "", head = "", det = "", tone = "";
+    var count = "–", sub = "", head = "", det = "", tone = "";
     if (st === "scheduled" && left != null) {
       icon("moon");
       count = left > 0 ? dur(left, left < 3600) : "now"; sub = "until sleep";
-      frac = 1 - Math.min(1, Math.max(0, left) / WINDOW);
       head = "Sleeps at " + hm(S.sleep_at);
       det = S.manual ? "You asked for this from here. It won't wait for viewers."
           : S.extend_min ? "Pushed back " + S.extend_min + " min from the normal " + (S.base_hm || "time") + "."
           : "Normal schedule. You'll get a Discord heads-up 10 minutes before.";
       if (left < 900) tone = "warn";
     } else if (st === "waiting") {
-      icon("play"); tone = "warn"; frac = 1;
+      icon("play"); tone = "warn";
       count = S.recheck_at ? dur(S.recheck_at - now, true) : "…"; sub = "next check";
       head = "Waiting for viewers";
       det = "Someone is watching Jellyfin. It checks every 20 minutes and gives up after 2 hours.";
     } else if (st === "cancelled") {
-      icon("sun"); tone = "ok"; frac = 1; count = "Off"; sub = "tonight";
+      icon("sun"); tone = "ok"; count = "Off"; sub = "tonight";
       head = "No sleep tonight"; det = "The server stays on until tomorrow night. Turn it back on any time.";
     } else if (st === "done") {
-      icon("sun"); tone = "ok"; frac = 1; count = "On"; sub = "until tomorrow";
+      icon("sun"); tone = "ok"; count = "On"; sub = "until tomorrow";
       head = "Staying on"; det = "No more sleep this night. Normal schedule again tomorrow" + (S.base_hm ? " at " + S.base_hm : "") + ".";
     } else if (st === "asleep") {
-      icon("moon"); frac = 1; count = "Zzz"; sub = "sleeping";
+      icon("moon"); count = "Zzz"; sub = "sleeping";
       head = "Going to sleep"; det = "See you at " + (S.wakes || "wake time") + ".";
     } else if (st === "offline") {
-      icon("alert"); tone = "bad"; frac = 0; count = "–"; sub = "";
+      icon("alert"); tone = "bad"; count = "–"; sub = "";
       head = "Scheduler not running";
       det = "Nothing will sleep until the night-sleep service runs: sudo ./scripts/install-night-sleep.sh";
     }
-    ring.className = "ring" + (tone ? " " + tone : "");
-    $("bar").style.strokeDashoffset = String(C * (1 - frac));
+    $("now").className = "card now " + tone;
+    track(now, st);
     $("count").textContent = count; $("count-sub").textContent = sub;
     $("headline").textContent = head; $("detail").textContent = det;
     $("f-sleep").textContent = (st === "scheduled" || st === "waiting") ? hm(S.sleep_at) : (st === "cancelled" ? "Off" : "–");
     $("f-wake").textContent = S.wakes || "–";
-    if (S.base_hm) document.querySelectorAll(".t-sleep").forEach(function (x) { x.textContent = S.base_hm; });
-    if (S.wake_hm) document.querySelectorAll(".t-wake").forEach(function (x) { x.textContent = S.wake_hm; });
     $("f-up").textContent = dur(S.uptime_s + (Date.now() / 1000 - S._got));
     $("cancel").hidden = st === "cancelled"; $("resume").hidden = st !== "cancelled";
     document.querySelectorAll("[data-act]").forEach(function (x) { x.disabled = st === "offline"; });
@@ -433,6 +264,146 @@
   setInterval(paint, 1000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 })();
+
+/* ---------------- history: past nights and power cuts ---------------- */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var H = null, F = { range: "7", tab: "days", day: null }, DAY = 86400;
+  try { var saved = JSON.parse(localStorage.getItem("uptimeView") || "{}"); if (/^(7|14|30|all)$/.test(saved.range)) F.range = saved.range; if (/^(days|cuts|nights)$/.test(saved.tab)) F.tab = saved.tab; } catch (e) {}
+  var set = function (el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
+  // days and times are the server's (TZ in .env), whatever the viewer's own timezone is
+  var local = function (t, o) { o.timeZone = H && H.tz || "UTC"; return new Date(t * 1000).toLocaleString("en-GB", o).replace(",", ""); };
+  var hm = function (t) { return local(t, { hour: "2-digit", minute: "2-digit" }); };
+  var dl = function (t) { return local(t, { weekday: "short", day: "2-digit", month: "short" }); };
+  var days0 = {};
+  function offset(t) {      // the timezone's distance from UTC at that moment (it changes with summer time)
+    var p = {}; new Intl.DateTimeFormat("en-GB", { timeZone: H && H.tz || "UTC", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+      .formatToParts(new Date(t * 1000)).forEach(function (x) { p[x.type] = +x.value; });
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 1000 - Math.floor(t / 60) * 60;
+  }
+  function day0(t) {        // the midnight before t
+    var k = Math.floor(t / 900); if (days0[k] != null) return days0[k];
+    var m = Math.floor((t + offset(t)) / DAY) * DAY, d = m - offset(t); return days0[k] = m - offset(d);
+  }
+  function next(d) { return day0(d + 36 * 3600); }
+  function prev(d) { return day0(d - 12 * 3600); }
+  function fmt(s) {
+    var m = Math.round(s / 60), h = Math.floor(m / 60);
+    return s <= 0 ? "0m" : m < 1 ? "<1m" : h ? h + "h" + (m % 60 ? " " + m % 60 + "m" : "") : m + "m";
+  }
+  var pct = function (p) { return p == null ? "–" : p === 100 ? "100%" : (Math.floor(p * 10) / 10).toFixed(1) + "%"; };
+  var within = function (x, a, b) { return Math.max(0, Math.min(x.b, b) - Math.max(x.a, a)); };
+  var sum = function (l, a, b) { return l.reduce(function (s, x) { return s + within(x, a, b); }, 0); };
+  var touch = function (l, a, b) { return l.filter(function (x) { return x.a < b && x.b > a; }); };
+
+  /* how long the power had been on before each cut */
+  function long(s) { return s >= DAY ? Math.floor(s / DAY) + "d " + Math.floor(s % DAY / 3600) + "h" : fmt(s); }
+  function before(x) { var i = H.cuts.indexOf(x); return i ? long(x.a - H.cuts[i - 1].b) : "–"; }
+  function power() {
+    if (!H) return;
+    var c = H.cuts, last = c.length ? c[c.length - 1].b : H.first, run = Date.now() / 1000 + H.skew - last, best = run;
+    for (var i = 1; i < c.length; i++) best = Math.max(best, c[i].a - c[i - 1].b);
+    $("pw").textContent = "Power on for " + long(run); $("since").textContent = "Longest run: " + long(best);
+  }
+
+  function days() {
+    var out = [], last = day0(H.now), first = day0(H.first), n = F.range === "all" ? 1e4 : +F.range;
+    for (var d = last; d >= first && out.length < n; d = prev(d)) out.push(stat(d));
+    return out;
+  }
+  function stat(d) {
+    var a = Math.max(d, H.first), b = Math.min(next(d), H.now), lost = sum(H.cuts, a, b), slept = sum(H.sleeps, a, b);
+    return { d: d, a: a, b: b, lost: lost, slept: slept, cuts: touch(H.cuts, a, b).length, on: b - a > 60 ? Math.max(0, 100 * (1 - lost / (b - a))) : null, span: b - a };
+  }
+  function seg(k, x, d, tip) {
+    var a = Math.max(x.a, d), e = next(d), b = Math.min(x.b, e), w = (e - d) / 100;
+    return '<i class="' + k + '" style="left:' + (a - d) / w + "%;width:" + (b - a) / w + '%" data-tip="' + tip + '"></i>';
+  }
+  function chart(list) {
+    set($("rows"), list.map(function (s) {
+      var bar = seg("on", s, s.d, "<b>On</b>" + dl(s.d) + "<br>" + "power on " + pct(s.on))
+        + touch(H.sleeps, s.a, s.b).map(function (x) { return seg("zz", x, s.d, "<b>Asleep " + fmt(x.b - x.a) + "</b>" + hm(x.a) + " – " + hm(x.b)); }).join("")
+        + touch(H.cuts, s.a, s.b).map(function (x) { return seg("cut", x, s.d, "<b>Power cut " + fmt(x.b - x.a) + "</b>" + (x.asleep ? "Lost power while asleep<br>Back at " + hm(x.b) : dl(x.a) + " " + hm(x.a) + " – " + (day0(x.a) === day0(x.b) ? "" : dl(x.b) + " ") + hm(x.b))); }).join("");
+      return '<button class="dr" data-day="' + s.d + '" aria-pressed="' + (F.day === s.d) + '" aria-label="' + dl(s.d) + ", power on " + pct(s.on) + ", " + s.cuts + " power cuts, slept " + fmt(s.slept) + '"><span class="dn">' + dl(s.d) + '</span><span class="db">' + bar + '</span><span class="dv' + (s.lost ? " bad" : "") + '">' + (s.lost ? "−" + fmt(s.lost) : "No cuts") + "</span></button>";
+    }).join(""));
+  }
+  function tiles(list) {
+    var lost = 0, slept = 0, span = 0;
+    list.forEach(function (s) { lost += s.lost; slept += s.slept; span += s.span; });
+    var a = list[list.length - 1].a, b = list[0].b, cuts = touch(H.cuts, a, b), nights = touch(H.sleeps, a, b).length;
+    var long = cuts.reduce(function (m, x) { return Math.max(m, x.b - x.a); }, 0);
+    $("k-on").textContent = pct(span > 60 ? Math.max(0, 100 * (1 - lost / span)) : null);
+    $("k-cut").textContent = cuts.length; $("k-cuts").textContent = cuts.length ? "longest " + fmt(long) : "none";
+    $("k-lost").textContent = fmt(lost); $("k-losts").textContent = list.length > 1 ? fmt(lost / list.length) + " a day" : "without power";
+    $("k-zz").textContent = fmt(slept); $("k-zzs").textContent = nights + (nights === 1 ? " night" : " nights");
+  }
+  function nights(a, b) {
+    /* one row per evening since night sleep began, also when it did not sleep */
+    var out = []; if (!H.sleeps.length) return out;
+    for (var d = day0(b); d >= Math.max(day0(a), day0(H.sleeps[0].a)); d = prev(d)) {
+      var from = d + 12 * 3600, to = from + DAY, s = H.sleeps.filter(function (x) { return x.a >= from && x.a < to; })[0], hb = H.bed.split(":"), bed = d + ((+hb[0] < 12 ? 24 : 0) + +hb[0]) * 3600 + hb[1] * 60;
+      if (s) out.push([dl(d), hm(s.a), hm(s.b), fmt(s.b - s.a), { schedule: "On time", early: "Woken early", power: "Power cut" }[s.end] || "–"]);
+      else if (H.now > bed + 7200) out.push([dl(d), "–", "–", "–", touch(H.cuts, bed, bed + 60).length ? "Power was out" : "Stayed on"]);
+    }
+    return out;
+  }
+  function rows() {
+    var list = F.day != null ? [stat(F.day)] : days(), a = list[list.length - 1].d, b = Math.min(next(list[0].d), H.now);
+    if (F.tab === "cuts") return { head: ["Went out", "Came back", "Lasted", "Power on before"], none: "No power cuts here.", body: touch(H.cuts, a, b).reverse().map(function (x) { return [x.asleep ? dl(x.a) + " <small>while asleep</small>" : dl(x.a) + " <small>" + hm(x.a) + "</small>", (day0(x.a) === day0(x.b) ? "" : dl(x.b) + " ") + "<small>" + hm(x.b) + "</small>", fmt(x.b - x.a), before(x)]; }) };
+    if (F.tab === "nights") return { head: ["Night", "Slept", "Woke", "Hours", "Note"], none: "No nights here.", body: nights(a, b - 1) };
+    return { head: ["Day", "Power", "Lost", "Slept", "Cuts"], none: "Nothing recorded yet.", body: list.map(function (s) { return [dl(s.d), pct(s.on), fmt(s.lost), fmt(s.slept), s.cuts]; }), ids: list.map(function (s) { return s.d; }) };
+  }
+  function table() {
+    var t = rows();
+    set($("table"), t.body.length ? "<table><thead><tr>" + t.head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + t.body.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>" : '<p class="empty">' + t.none + "</p>");
+  }
+  function draw() {
+    [["range", F.range], ["tab", F.tab]].forEach(function (p) {
+      var on, th = $(p[0]).querySelector(".thumb");
+      $(p[0]).querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === p[1]); if (b.dataset.v === p[1]) on = b; });
+      th.style.width = on.offsetWidth + "px"; th.style.transform = "translateX(" + on.offsetLeft + "px)";
+    });
+    if (!H) return;
+    var list = days();
+    if (F.day != null && !list.some(function (s) { return s.d === F.day; })) F.day = null;
+    chart(list); tiles(F.day != null ? [stat(F.day)] : list); table();
+    $("picked").hidden = F.day == null; if (F.day != null) $("picked").textContent = dl(F.day) + "  ✕";
+    power();
+  }
+  function save() { try { localStorage.setItem("uptimeView", JSON.stringify({ range: F.range, tab: F.tab })); } catch (e) {} }
+  function csv() {
+    var iso = function (t) { return local(t, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }); };
+    var all = H.cuts.map(function (x) { return ["power cut", x]; }).concat(H.sleeps.map(function (x) { return ["sleep", x]; })).sort(function (p, q) { return p[1].a - q[1].a; });
+    var out = [["event", "start", "end", "minutes"]].concat(all.map(function (e) { return [e[0], iso(e[1].a), iso(e[1].b), Math.round((e[1].b - e[1].a) / 60)]; }));
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([out.map(function (r) { return r.join(","); }).join("\n")], { type: "text/csv" }));
+    a.download = "uptime-history.csv"; a.click(); URL.revokeObjectURL(a.href);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var g = b.closest("#range,#tab");
+    if (g) { F[g.id] = b.dataset.v; if (g.id === "range") F.day = null; save(); }
+    else if (b.dataset.day) F.day = F.day === +b.dataset.day ? null : +b.dataset.day;
+    else if (b.id === "picked") F.day = null;
+    else if (b.id === "exp") { if (H) csv(); return; }
+    else return;
+    draw();
+  });
+  var tip = $("tip");
+  function show(e) {
+    var el = e.target.closest && e.target.closest("[data-tip]"); if (!el) return tip.classList.remove("show");
+    tip.innerHTML = el.dataset.tip; tip.classList.add("show");
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX - w / 2)) + "px"; tip.style.top = (e.clientY - h - 14 < 8 ? e.clientY + 18 : e.clientY - h - 14) + "px";
+  }
+  document.addEventListener("pointermove", show); addEventListener("scroll", function () { tip.classList.remove("show"); }, true);
+  function load() {
+    fetch("api/history", { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { d.skew = d.now - Date.now() / 1000; H = d; draw(); })
+      .catch(function () { if (!H) set($("rows"), '<p class="empty">History is not available right now.</p>'); });
+  }
+  draw(); load(); setInterval(load, 60000); setInterval(power, 20000); addEventListener("resize", draw); if (document.fonts) document.fonts.ready.then(draw);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+})();
+
 </script>
 </body>
 </html>

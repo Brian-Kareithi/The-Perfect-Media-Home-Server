@@ -191,6 +191,7 @@ services:
     volumes:
       - ./sleepctl:/app:ro
       - ${STATE_DIR}/night-sleep:/state
+      - ${STATE_DIR}:/history:ro    # past sleeps and power cuts, for the charts
     networks: [media-net]
     ports: ["8797:8797"]
     restart: unless-stopped

@@ -7,14 +7,17 @@ night-sleep.service) reads every 2 s. status.json is written by the scheduler.
 
 GET  /                -> control page
 GET  /api/status      -> status (also used by the Homepage "Night sleep" card)
+GET  /api/history     -> past sleeps and power cuts (from the scheduler log and the powerwatch CSV)
 POST /api/extend      {"minutes": N}   push tonight's sleep later
 POST /api/sleep       {"minutes": N}   sleep N minutes from now
 POST /api/cancel                       no sleep tonight
 POST /api/resume                       undo cancel
 POST /api/reset                        back to the normal schedule
 """
-import json, os, time
+import json, os, re, time
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from zoneinfo import ZoneInfo
 
 STATE = os.environ.get("STATE_DIR", "/state")
 CONTROL, STATUS = f"{STATE}/control.json", f"{STATE}/status.json"
@@ -64,6 +67,7 @@ def status():
         **s,
         "state": st,
         "now": now,
+        "tz": TZ.key,
         "uptime_s": up,
         "uptime": dur(up),
         "sleeps_in": sleeps_in,
@@ -71,6 +75,69 @@ def status():
         "wakes": s.get("wake_hm") or "–",
         "control": read(CONTROL),
     }
+
+
+TZ = ZoneInfo(os.environ.get("TZ") or "UTC")
+SLEEP_LOG = os.environ.get("SLEEP_LOG", "/history/night-sleep.log")
+POWER_CSV = os.environ.get("POWER_CSV", "/history/power/power-outages.csv")
+WHEN = re.compile(r"\w{3} (\d\d \w{3}), (\d\d:\d\d)")
+
+
+def lines(path):
+    try:
+        with open(path) as f:
+            return f.read().splitlines()
+    except OSError:
+        return []
+
+
+def csv_time(day, hm, now):
+    """The power CSV has no year: use the latest year that is not in the future."""
+    y = datetime.fromtimestamp(now, TZ).year
+    for year in range(y, y - 5, -1):
+        try:
+            t = datetime.strptime(f"{day} {year} {hm}", "%d %b %Y %H:%M").replace(tzinfo=TZ).timestamp()
+        except ValueError:      # 29 Feb in a normal year
+            continue
+        if t <= now + 60:
+            return t
+
+
+def history():
+    now = time.time()
+    stamp = lambda x: datetime.strptime(x, "%Y-%m-%d %H:%M:%S").replace(tzinfo=TZ).timestamp()
+    sleeps, cuts = [], []
+    for line in lines(SLEEP_LOG):
+        m = re.match(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (?:\[\w+\] )?(.*)", line)
+        if not m:
+            continue
+        t, text = stamp(m[1]), m[2]
+        w = re.match(r"sleeping, wake at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)", text)
+        if w:
+            sleeps.append({"a": t, "b": None, "due": stamp(w[1]), "end": None})
+        elif sleeps and sleeps[-1]["b"] is None and text.startswith("woke up"):
+            sleeps[-1].update(b=t, end="early" if "early" in text else "schedule")
+        elif sleeps and sleeps[-1]["b"] is None and text.startswith("rtcwake failed"):
+            sleeps.pop()
+    for line in lines(POWER_CSV)[1:]:
+        found = [csv_time(d, h, now) for d, h in WHEN.findall(line)]
+        if len(found) != 2 or None in found:
+            continue
+        a, b = found
+        if line.startswith("during night sleep"):
+            # the cut happened at an unknown time while asleep: count it from when it should have woken
+            s = next((s for s in sleeps if abs(s["a"] - a) < 300), None)
+            if s:
+                s.update(b=min(s["due"], b), end="power")
+                if b > s["due"]:
+                    cuts.append({"a": s["due"], "b": b, "asleep": True})
+        elif b > a or line.count(","):
+            cuts.append({"a": a, "b": max(b, a + 30), "asleep": False})
+    for s in sleeps:
+        if s["b"] is None:      # no wake line: still asleep, or the line was lost
+            s.update(b=min(s["due"], now), end="unknown")
+    known = [x["a"] for x in cuts + sleeps]
+    return {"now": now, "tz": TZ.key, "bed": read(STATUS).get("base_hm") or "23:00", "first": min(known) if known else now, "sleeps": sleeps, "cuts": sorted(cuts, key=lambda c: c["a"])}
 
 
 def change(action, minutes):
@@ -128,6 +195,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, TOUCH, "image/png")
         if self.path.startswith("/api/status"):
             return self.send(200, status())
+        if self.path.startswith("/api/history"):
+            return self.send(200, history())
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
