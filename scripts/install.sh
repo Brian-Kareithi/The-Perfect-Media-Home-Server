@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the automation: cron jobs, the staggered-start service and the daily health check.
+# Installs the automation: cron jobs, the staggered-start and task manager services, and the daily health check.
 # Run as your normal user (NOT with sudo) from inside the repo:
 #     ./scripts/install.sh
 # Re-running is safe: old entries from this repo are replaced, not duplicated.
@@ -44,6 +44,21 @@ RestartSec=30
 WantedBy=default.target
 U
 
+# --- numbers for the CPU and RAM popups on the dashboard (port 8796, read only)
+cat > ~/.config/systemd/user/taskman.service <<U
+[Unit]
+Description=Per-app CPU and RAM numbers for the Homepage dashboard
+
+[Service]
+ExecStart=/usr/bin/python3 -B $S/taskman.py
+Restart=always
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=default.target
+U
+
 # --- daily health check (a timer, so it still runs if the server was off at 09:30)
 cat > ~/.config/systemd/user/daily-health.service <<U
 [Unit]
@@ -66,7 +81,8 @@ Persistent=true
 WantedBy=timers.target
 U
 systemctl --user daemon-reload
-systemctl --user enable --now staggered-start.service daily-health.timer
+systemctl --user enable --now staggered-start.service taskman.service daily-health.timer
+systemctl --user restart taskman.service      # pick up changes when re-running
 echo
 if [[ $(loginctl show-user "$USER" -p Linger --value 2>/dev/null) != yes ]]; then
   echo "IMPORTANT: run this once so the service also starts at boot without you logging in:"
