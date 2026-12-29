@@ -496,6 +496,136 @@
     closeBtn.focus();
   }
 
+  /* ---------- CPU / RAM popup: what is using them ------------
+     Data: scripts/taskman.py on the server, port 8796 (names and numbers only). */
+  var CPU_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>';
+  var RAM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="10" rx="2"/><path d="M7 9.5v3M12 9.5v3M17 9.5v3M5 16v3M9.500 16v3M14.500 16v3M19 16v3"/></svg>';
+  var APP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2.5L7 15M13 15h4"/></svg>';
+  // container name -> card on this page (for its name and icon)
+  var CARDS = { jellyfin: "Jellyfin", sonarr: "Sonarr", radarr: "Radarr", lidarr: "Lidarr", prowlarr: "Prowlarr", seerr: "Seerr", qbittorrent: "qBittorrent",
+    "uptime-kuma": "Uptime Kuma", flaresolverr: "FlareSolverr", sleepctl: "Night sleep" };
+  var taskBy = "cpu";   // which card was clicked: cpu or mem
+
+  function gib(b) { var g = b / 1073741824; return g >= 0.995 ? g.toFixed(1) + " GiB" : Math.round(b / 1048576) + " MiB"; }
+  function share(p) { return p > 0 && p < 0.1 ? "<0.1%" : p.toFixed(1) + "%"; }
+
+  function loadTasks() {
+    return fetch(location.protocol + "//" + location.hostname + ":8796/api", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+
+  function taskChart(hist, now) {
+    var i = taskBy === "cpu" ? 0 : 1, pts = hist.map(function (h) { return h[i]; }).concat([now]), n = 60;
+    var xy = pts.slice(-n - 1).map(function (v, k, a) { return ((n - (a.length - 1 - k)) / n * 300).toFixed(1) + "," + (60 - Math.min(100, v) * 0.58).toFixed(1); });
+    var first = xy[0].split(",")[0];
+    var box = el("div", "task-chart");
+    box.innerHTML = '<svg viewBox="0 0 300 61" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 2H300M0 31H300"/>' +
+      '<path class="a" d="M' + first + ",61L" + xy.join("L") + 'L300,61Z"/><path class="l" d="M' + xy.join("L") + '"/></svg>';
+    var cap = el("div", "stor-cap");
+    cap.appendChild(el("span", null, "Last 5 minutes")); cap.appendChild(el("span", null, "Now " + Math.round(now) + "%"));
+    box.appendChild(cap);
+    return box;
+  }
+
+  function renderTasks(box, d) {
+    var cpu = taskBy === "cpu", m = d.mem, usedP = m.used / m.total * 100;
+    var val = function (a) { return cpu ? a.cpu : a.mem; };
+    var apps = d.apps.slice();
+    if (!cpu) {
+      var rest = m.used - apps.reduce(function (s, a) { return s + a.mem; }, 0);
+      if (rest > 0) apps.push({ id: "rest", name: "Linux itself", note: "and memory apps share", cpu: null, mem: rest });
+    }
+    apps.sort(function (a, b) { return val(b) - val(a); });
+    var show = apps.filter(function (a) { return cpu ? a.cpu >= 0.05 : a.mem >= 20 * 1048576; }).slice(0, 14), more = apps.length - show.length;
+    var top = show.length ? val(show[0]) : 1;
+
+    var old = box.querySelector(".task-list"), pos = old ? old.scrollTop : 0;
+    box.innerHTML = "";
+    var sum = el("div", "stor-sum");
+    (cpu ? [["In use", d.cpu.toFixed(1) + "%"], ["Temperature", d.temp == null ? "–" : d.temp.toFixed(1) + "°C"], ["Cores", String(d.cores)]]
+         : [["In use", gib(m.used)], ["Free", gib(m.free)], ["Total", gib(m.total)]]).forEach(function (t) { sum.appendChild(tile(t[0], t[1])); });
+    box.appendChild(sum);
+    box.appendChild(taskChart(d.history, cpu ? d.cpu : usedP));
+
+    var list = el("div", "task-list");
+    list.tabIndex = 0; list.setAttribute("aria-label", cpu ? "Apps using the CPU" : "Apps using memory");
+    show.forEach(function (a) {
+      var label = CARDS[a.name] || a.name, src = CARDS[a.name] && findCard(CARDS[a.name]);
+      var row = el("div", "stor-row"), ic = el("div", "stor-ic"), pic = src && src.querySelector(".service-icon");
+      if (pic) ic.innerHTML = pic.innerHTML; else ic.innerHTML = APP_SVG;
+      var body = el("div", "stor-body"), t = el("div", "stor-top"), meta = el("div", "stor-meta");
+      t.appendChild(el("span", "stor-name", label));
+      t.appendChild(el("span", "stor-free", cpu ? share(a.cpu) : gib(a.mem)));
+      var doing = cpu ? a.topCpu : a.topMem;
+      var plain = function (x) { return String(x || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+      var note = a.note || (doing && plain(label).indexOf(plain(doing).slice(0, 6)) < 0 && plain(doing).indexOf(plain(label).slice(0, 6)) < 0 ? doing : "");
+      if (note) meta.appendChild(el("span", null, note));
+      var bar = el("div", "stor-bar is-ok"), fill = el("div", "stor-fill");
+      fill.style.width = Math.max(1, val(a) / top * 100) + "%";
+      bar.appendChild(fill); body.appendChild(t); body.appendChild(bar); if (note) body.appendChild(meta);
+      row.appendChild(ic); row.appendChild(body); list.appendChild(row);
+    });
+    if (!show.length) empty(list, "Nothing is using the CPU right now.");
+    box.appendChild(list);
+    list.scrollTop = pos;
+    if (more > 0) box.appendChild(el("p", "stor-note", more + " more using almost nothing."));
+  }
+
+  LIVE["Task Manager"] = { label: "Apps", every: 3000, load: loadTasks, render: renderTasks };
+
+  function openTasks(by) {
+    if (!overlay) build();
+    taskBy = by;
+    current = { name: "Task Manager" };
+    panel.innerHTML = "";
+    panel.className = "svc-pop no-stats stor-pop task-pop";
+    panel.setAttribute("aria-label", by === "cpu" ? "CPU" : "RAM");
+    var hd = el("div", "svc-pop-head"), icon = el("div", "svc-pop-icon"), titles = el("div", "svc-pop-titles");
+    icon.innerHTML = by === "cpu" ? CPU_SVG : RAM_SVG;
+    titles.appendChild(el("h3", "svc-pop-name", by === "cpu" ? "CPU" : "RAM"));
+    titles.appendChild(el("p", "svc-pop-desc", by === "cpu" ? "What is using the processor" : "What is using the memory"));
+    var x = el("button", "svc-pop-x", "×");
+    x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", close);
+    hd.appendChild(icon); hd.appendChild(titles); hd.appendChild(x);
+    panel.appendChild(hd);
+
+    var live = el("div", "live");
+    live.appendChild(el("div", "live-skeleton"));
+    panel.appendChild(live);
+
+    clearInterval(liveTimer);
+    clearInterval(sectionTimer);
+    refreshSection();
+    sectionTimer = setInterval(refreshSection, LIVE["Task Manager"].every);
+    overlay.hidden = false;
+    document.documentElement.classList.add("svc-pop-open");
+    x.focus();
+  }
+
+  // first two tiles of the stats row: CPU and RAM
+  function taskTile(t) {
+    var tileEl = t.closest && t.closest("#widgets-wrap .information-widget-resource");
+    if (!tileEl || !document.contains(tileEl)) return "";
+    var wc = document.querySelector("#widgets-wrap .widget-container");
+    return ["cpu", "mem"][Array.prototype.indexOf.call(wc.querySelectorAll(".information-widget-resource"), tileEl)] || "";
+  }
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0) return;
+    var by = taskTile(e.target);
+    if (!by) return;
+    e.preventDefault(); e.stopPropagation();
+    openTasks(by);
+  }, true);
+  (function markTasks(tries) {
+    var wc = document.querySelector("#widgets-wrap .widget-container"), all = wc ? wc.querySelectorAll(".information-widget-resource") : [];
+    if (all.length > 1) [["cpu", "What is using the CPU"], ["mem", "What is using the RAM"]].forEach(function (p, i) {
+      all[i].classList.add("stor-tile");
+      all[i].setAttribute("role", "button"); all[i].setAttribute("tabindex", "0"); all[i].setAttribute("aria-label", p[1]);
+      all[i].addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTasks(p[0]); } });
+    });
+    else if (tries < 80) setTimeout(function () { markTasks(tries + 1); }, 250);
+  })(0);
+
   // the storage tile = the disk resource (cpu, memory, disk order) in the first resources widget
   function storageTile(t) {
     var tileEl = t.closest && t.closest("#widgets-wrap .information-widget-resource");
@@ -554,7 +684,7 @@
 (function () {
   if (window.__autoFit) return;
   window.__autoFit = true;
-  var root = document.documentElement, busy = false, timer;
+  var root = document.documentElement, busy = false, timer, cap = 1, tries = 0;
   // no double render. CSS keeps the page hidden (>=1100px) until
   // html.fit-ready; the last fit for this window size is re-applied at once.
   function key() { return "hp-zfit:" + window.innerWidth + "x" + window.innerHeight; }
@@ -583,6 +713,11 @@
     // page pulse: shrink only if it really overflows, grow only by >= 3%.
     var overflow = shown > avail + 1;
     if (!force && !overflow && next - cur < 0.03) next = cur;
+    // A size that overflowed is not tried again until the window is
+    // resized. A bigger page can wrap a number onto a second line, get too tall,
+    // shrink, unwrap, grow again... and bounced between two sizes forever.
+    if (overflow) cap = Math.min(cap, next);
+    next = Math.min(next, cap);
     if (Math.abs(next - cur) > 0.004) root.style.setProperty("--zfit", String(next));
     try { localStorage.setItem(key(), String(Math.abs(next - cur) > 0.004 ? next : cur)); } catch (e) {}
     // only lock scrolling if the content really fits now
@@ -590,11 +725,13 @@
       var fits = container() && container().getBoundingClientRect().height <= window.innerHeight + 1;
       root.classList.toggle("fit-ok", !!fits);
       busy = false;
+      if (!fits && tries++ < 4) return fit(false);   // settle before showing the page
+      tries = 0;
       reveal();
     });
   }
   function soon() { clearTimeout(timer); timer = setTimeout(function () { fit(false); }, 120); }
-  function resized() { clearTimeout(timer); timer = setTimeout(function () { fit(true); }, 120); }
+  function resized() { clearTimeout(timer); timer = setTimeout(function () { cap = 1; fit(true); }, 120); }
 
   window.addEventListener("resize", resized);
   function start() {
@@ -610,4 +747,59 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
+})();
+
+/* Life: marks what is happening right now so custom.css can show it.
+   Reads the numbers already on the page every 2 s; makes no requests of its own. */
+(function () {
+  if (window.__life) return;
+  window.__life = true;
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var seen = new WeakMap(), clock = "", moved = 0;
+
+  function mark(el, name, value) {
+    if (!el) return;
+    if (value) { if (el.getAttribute(name) !== value) el.setAttribute(name, value); }
+    else if (el.hasAttribute(name)) el.removeAttribute(name);
+  }
+  function card(name) { return document.querySelector('#inner_wrapper li.service[data-name="' + name + '"]'); }
+  function block(li, label) {
+    return li && Array.prototype.filter.call(li.querySelectorAll(".service-block"), function (b) {
+      var l = b.querySelector(".service-block-label");
+      return l && l.textContent.trim().toLowerCase() === label;
+    })[0];
+  }
+  function value(b) { var v = b && b.querySelector(".service-block-value"); return v ? v.textContent.trim() : ""; }
+
+  function tick() {
+    if (document.hidden) return;
+    document.querySelectorAll("#inner_wrapper li.service").forEach(function (li, i) {
+      if (li.style.getPropertyValue("--n") !== String(i)) li.style.setProperty("--n", i);
+    });
+
+    // a number that changed slides in softly
+    document.querySelectorAll("#inner_wrapper .service-block-value").forEach(function (v) {
+      var t = v.textContent, old = seen.get(v);
+      seen.set(v, t);
+      if (old !== undefined && old !== t && !still.matches && v.animate)
+        v.animate([{ transform: "translateY(5px)", opacity: 0.25 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
+    });
+
+    // Jellyfin plays when its clock moves (a paused film stands still)
+    var jf = card("Jellyfin"), now = jf ? (jf.textContent.match(/\d+:\d\d/g) || []).join() : "";
+    if (now !== clock) { if (clock && now) moved = Date.now(); clock = now; }
+    mark(jf, "data-playing", now && Date.now() - moved < 15000 ? "1" : "");
+
+    var qb = card("qBittorrent");
+    [["download", "down"], ["upload", "up"]].forEach(function (p) {
+      var b = block(qb, p[0]);
+      mark(b, "data-flow", parseFloat(value(b)) > 0 ? p[1] : "");
+    });
+
+    var down = block(card("Uptime Kuma"), "sites down");
+    mark(down, "data-mood", parseFloat(value(down)) > 0 ? "bad" : "");
+  }
+  tick();
+  setInterval(tick, 2000);
+  document.addEventListener("visibilitychange", tick);
 })();
