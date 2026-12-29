@@ -467,7 +467,7 @@ docker compose up -d homepage
 
 The cards use the API keys from `.env` (`{{HOMEPAGE_VAR_...}}` in [`homepage/services.yaml`](homepage/services.yaml)), so no keys are written in config files. [`custom.css`](homepage/custom.css) is the light "Ice Glass" theme, and [`custom.js`](homepage/custom.js) makes the cards open a popup with live details: who is watching what in Jellyfin, every Uptime Kuma monitor, and the free space on each disk (click the storage number at the top). Click the **CPU** or **RAM** number for a small task manager: a 5 minute graph and every app using it, biggest first (needs `taskman.py` from [section 8](#8-install-the-automation)).
 
-Small movements show what is going on: sound bars while Jellyfin plays, a running line while qBittorrent moves data, numbers that slide in when they change. They switch off by themselves if your device is set to reduce motion.
+Small movements show what is going on: sound bars while Jellyfin plays (they freeze when everyone has paused), a running line while qBittorrent moves data, numbers that slide in when they change. They switch off by themselves if your device is set to reduce motion.
 
 Delete both files if you prefer Homepage's default look. Edit `widgets.yaml` to put in your own town for the weather.
 

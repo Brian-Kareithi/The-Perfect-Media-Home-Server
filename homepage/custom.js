@@ -77,6 +77,14 @@
     box.appendChild(h);
   }
 
+  // shown while a popup waits for its numbers: three tiles and a few rows
+  function loading() {
+    var w = el("div", "live-load");
+    w.setAttribute("aria-label", "Loading");
+    for (var i = 0; i < 6; i++) w.appendChild(el("div", "live-skeleton" + (i > 2 ? " is-row" : "")));
+    return w;
+  }
+
   function empty(box, text) { box.appendChild(el("p", "live-empty", text)); }
 
   function tile(label, value, cls) {
@@ -222,7 +230,10 @@
     var name = current && current.name, def = LIVE[name];
     if (!box || !def) return;
     def.load().then(function (d) {
-      if (current && current.name === name) def.render(box, d);
+      if (!(current && current.name === name)) return;
+      var first = !!box.querySelector(".live-load");
+      def.render(box, d);
+      if (first) { box.classList.add("is-in"); setTimeout(function () { box.classList.remove("is-in"); }, 900); }
     }).catch(function (err) {
       if (!(current && current.name === name)) return;
       if (def.fail) return def.fail(box, err);
@@ -302,7 +313,7 @@
     if (def) {
       var live = el("div", "live");
       head(live, def.label);
-      live.appendChild(el("div", "live-skeleton"));
+      live.appendChild(loading());
       panel.appendChild(live);
     }
 
@@ -325,7 +336,7 @@
       go.href = href;
       go.target = "_blank";
       go.rel = "noreferrer";
-      go.addEventListener("click", function () { setTimeout(close, 50); });
+      go.addEventListener("click", function () { go.textContent = "Opening " + name + "…"; go.classList.add("is-opening"); setTimeout(function () { if (go.isConnected) close(); }, 1200); });
       actions.appendChild(go);
     }
     panel.appendChild(actions);
@@ -478,7 +489,7 @@
 
     var live = el("div", "live");
     head(live, "Media pool");
-    live.appendChild(el("div", "live-skeleton"));
+    live.appendChild(loading());
     panel.appendChild(live);
 
     var actions = el("div", "svc-pop-actions");
@@ -590,7 +601,7 @@
     panel.appendChild(hd);
 
     var live = el("div", "live");
-    live.appendChild(el("div", "live-skeleton"));
+    live.appendChild(loading());
     panel.appendChild(live);
 
     clearInterval(liveTimer);
@@ -755,7 +766,7 @@
   if (window.__life) return;
   window.__life = true;
   var still = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var seen = new WeakMap(), clock = "", moved = 0;
+  var seen = new WeakMap();
 
   function mark(el, name, value) {
     if (!el) return;
@@ -785,10 +796,11 @@
         v.animate([{ transform: "translateY(5px)", opacity: 0.25 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
     });
 
-    // Jellyfin plays when its clock moves (a paused film stands still)
-    var jf = card("Jellyfin"), now = jf ? (jf.textContent.match(/\d+:\d\d/g) || []).join() : "";
-    if (now !== clock) { if (clock && now) moved = Date.now(); clock = now; }
-    mark(jf, "data-playing", now && Date.now() - moved < 15000 ? "1" : "");
+    // Jellyfin: the bars move while anyone is playing and freeze while everyone is paused.
+    // Homepage draws the button you could press: a play triangle means that stream is paused.
+    var jf = card("Jellyfin"), streams = jf && /\d+:\d\d/.test(jf.textContent) ? Array.prototype.slice.call(jf.querySelectorAll("svg.cursor-pointer path")) : [];
+    var paused = streams.length && streams.every(function (p) { return /^m11\.596/i.test(p.getAttribute("d") || ""); });
+    mark(jf, "data-playing", !streams.length ? "" : paused ? "paused" : "1");
 
     var qb = card("qBittorrent");
     [["download", "down"], ["upload", "up"]].forEach(function (p) {
