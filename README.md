@@ -32,6 +32,8 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 | **Power-cut alert** | "Power is back", with how long it was out. It knows a power cut from a normal restart. |
 | **Task manager on the dashboard** | Click the CPU or RAM number to see which apps are using it, live. |
 | **Night mode** *(optional)* | The server sleeps at night and wakes itself up in the morning. A web page lets you stay up longer or skip a night, and charts every sleep and power cut. |
+| **Internet outage log** *(optional)* | Records every drop, sends an alert when the connection is back, and makes a PDF per day to show your provider. |
+| **Speed test, Spotify Downloader, free Live TV** *(optional)* | Extra pages in the same style, each switched on with one word in `.env`. |
 | **Terminal on your phone** *(optional)* | A shell (or Claude Code) in the browser, reachable only over your private Tailscale network. |
 
 ---
@@ -106,6 +108,9 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 | powerwatch | - | Notices power cuts and reports them once the power is back |
 | Task manager | 8796 | Feeds the CPU and RAM popups on the dashboard (no page of its own) |
 | Night sleep page | 8797 | Change tonight's sleep time, see uptime and power cuts (optional) |
+| Speedtest | 8770 | Tests this server's internet speed and keeps the results (optional) |
+| Internet Outages | 8099 | When the internet dropped and for how long (optional) |
+| Spotify Downloader | 8795 | Paste a Spotify link, get the songs in your library (optional) |
 | Web terminal | 7681 | A shell in the browser, tailnet only (optional) |
 
 > **Note:** Only download what you have the right to. The automation works the same whatever your indexers are.
@@ -245,7 +250,7 @@ git clone https://github.com/Brian-Kareithi/The-Perfect-Media-Home-Server.git me
 cd media-server
 cp .env.example .env
 nano .env
-mkdir -p ~/.local/state/media-server/{power,night-sleep}     # = STATE_DIR. Do this before starting the stack
+mkdir -p ~/.local/state/media-server/{power,night-sleep,speedtest,outages,spotify}     # = STATE_DIR. Do this before starting the stack
 ```
 
 Fill in at least `PUID`, `PGID` (from `id`), `TZ`, `RENDER_GID` / `VIDEO_GID` (from `getent group render video`), `APPDATA`, `MEDIA_POOL`, `STATE_DIR` (replace `YOUR_USER`) and `SYSTEM_DISK` (from `lsblk`). The API keys and the Discord webhook come later, once the apps are running.
@@ -393,7 +398,7 @@ cd ~/media-server
 sudo loginctl enable-linger $USER      # if install.sh tells you to
 ```
 
-It installs six cron jobs, the startup service, the task manager service and the daily health check. Everything below logs to `STATE_DIR` and posts to Discord. Every script checks the disks first ([`pool-ok`](scripts/pool-ok)) and does nothing if one is missing. Most take `--dry-run`, to show what they *would* do.
+It installs six cron jobs (seven with [Live TV](#free-live-tv)), the startup service, the task manager service and the daily health check. Everything below logs to `STATE_DIR` and posts to Discord. Every script checks the disks first ([`pool-ok`](scripts/pool-ok)) and does nothing if one is missing. Most take `--dry-run`, to show what they *would* do.
 
 | Script | When | What it does |
 |---|---|---|
@@ -505,7 +510,7 @@ Suspends the server at night and wakes it with the motherboard's own alarm clock
 sudo rtcwake -m mem -s 60
 
 # 2. in .env: set SLEEP_AT, WAKE_AT, JELLYFIN_API_KEY (and NET_IFACE for Wake-on-LAN),
-#    and remove the # in front of COMPOSE_PROFILES=night-sleep, then:
+#    then remove the # in front of COMPOSE_PROFILES and keep night-sleep in the list:
 sudo ./scripts/install-night-sleep.sh
 docker compose up -d
 ```
@@ -515,6 +520,49 @@ Open `http://SERVER-IP:8797` to stay up longer, skip tonight, or sleep in a few 
 Everything on the server is offline while it sleeps. That is also why the daily search and health check run at 09:00 and 09:30: if your `WAKE_AT` is later, move them in `scripts/install.sh`.
 
 *Updating from the older version with `night-sleep.sh`?* Run the installer again, it replaces the old timer. After any update, run `docker compose up -d` and `docker restart sleepctl` to load the new page.
+
+### Speedtest, Internet Outages and Spotify Downloader
+
+Three extra pages in the dashboard's style. They are off until you name them in `.env`. Keep only the ones you want, separated by commas:
+
+```bash
+COMPOSE_PROFILES=speedtest,outages,spotify      # add night-sleep if you use it
+```
+
+```bash
+mkdir -p ~/.local/state/media-server/{speedtest,outages,spotify}     # = STATE_DIR, before the first start
+docker compose up -d                                                  # the first time takes a few minutes
+```
+
+Then remove the `#` signs of their cards in [`homepage/services.yaml`](homepage/services.yaml) and copy it to Homepage again ([section 10](#10-dashboard-and-monitoring)). The pages have no login, so keep them on your home network and tailnet.
+
+**Speedtest** (`:8770`) runs Ookla's test from the server itself, so it shows your line without your Wi-Fi in the way. It can pause qBittorrent during the test and start it again afterwards. By running a test you accept [Ookla's terms](https://www.speedtest.net/about/eula) (personal use).
+
+![The Speedtest page](docs/speedtest.png)
+
+**Internet Outages** (`:8099`) checks the connection every 5 seconds and measures packet loss. After a drop you get a Discord alert with how long it lasted. Each day gets a rating and a PDF report (also saved in `STATE_DIR/outages/reports`) you can send to your provider. Put your router's address in `.env` as `ROUTER_ADDRESS` and the page can tell a fault at home from a fault at the provider. Time when the server was off is not measured and counts as online.
+
+![The Internet Outages page](docs/internet-outages.png)
+
+**Spotify Downloader** (`:8795`) takes a link to a playlist, album, song or artist, finds the songs on YouTube Music with [spotDL](https://github.com/spotDL/spotify-downloader) and saves them in `/data/Music` with the same folder names as Lidarr. Songs you already have are skipped, and playlists show up in Jellyfin. The shared key it comes with is often blocked, so make your own free one: create an app on [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and fill in `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`. If downloads stop working one day, YouTube changed something. Update it with:
+
+```bash
+docker compose build --no-cache --pull spotweb && docker compose up -d
+```
+
+![The Spotify Downloader page](docs/spotify-downloader.png)
+
+*(The numbers in these pictures are made up.)*
+
+### Free Live TV
+
+[`iptv-list.py`](scripts/iptv-list.py) fills Jellyfin's Live TV with free channels from the public [iptv-org](https://github.com/iptv-org/iptv) lists: everything from your country, plus sports, movies and kids channels in your languages. Many streams in those lists are dead, so it tests each one and keeps only those that work. It runs every morning at 08:20.
+
+1. In `.env`, set `LIVE_TV_COUNTRY` (for example `uk`, `us`, `de`) and `LIVE_TV_LANGS` (for example `eng` or `eng,spa`). `JELLYFIN_API_KEY` must be filled in too.
+2. Run `./scripts/install.sh` again to add the daily job, and `./scripts/iptv-list.py` once to make the first list (about a minute).
+3. In Jellyfin: **Dashboard → Live TV → Tuner Devices → +**, type **M3U Tuner**, file `/config/iptv/channels.m3u`.
+
+There is no programme guide, only channels. [Moonglass](#moonglass-the-theme-and-home-banner) makes Live TV open on the channel list.
 
 ### Terminal on your phone (or Claude Code)
 
@@ -581,6 +629,7 @@ Things that went wrong on the original server, so they don't go wrong on yours:
 | A Jellyfin plugin is installed but nothing changed | Plugins only start after Jellyfin restarts: `docker restart jellyfin`, then refresh the browser with Ctrl+F5. |
 | CPU or RAM popup says "Couldn't load live data" | The browser can't reach port 8796. Check `systemctl --user status taskman`, and your firewall ([section 3](#3-install-the-os-and-docker)). The dashboard must be opened on port 3000 over plain `http`. |
 | CPU is always around one full core busy | Look at the CPU popup. qBittorrent does this when it keeps a very large number of torrents active at once: remove or pause old ones you no longer want to seed. |
+| An optional page keeps restarting with "Permission denied" | Docker made its folder before you did, so it belongs to root. `sudo chown -R $USER:$USER ~/.local/state/media-server`, then `docker compose up -d`. |
 | Discord webhook returns 403 from a script | Discord blocks Python's default User-Agent. The scripts send their own (see `common.py`). |
 | Pasted a magnet and it's stuck at 0% | Its trackers are often dead. In qBittorrent: right-click → *Edit trackers*, add a few live public trackers (search "newTrackon"). |
 
@@ -628,8 +677,12 @@ The media itself is replaceable (it can be re-downloaded). `APPDATA` is your wat
 │   ├── arr-missing-search.sh
 │   ├── night-sleepd.py       optional: night sleep
 │   ├── install-night-sleep.sh
+│   ├── iptv-list.py          optional: free Live TV channels
 │   └── install-web-terminal.sh   optional: terminal in the browser
 ├── sleepctl/                 optional: the night sleep + uptime page
+├── speedtest/                optional: the Speedtest page
+├── outages/                  optional: the Internet Outages page, alerts and PDF reports
+├── spotify/                  optional: the Spotify Downloader page
 └── homepage/                 dashboard config, theme and popups
 ```
 
