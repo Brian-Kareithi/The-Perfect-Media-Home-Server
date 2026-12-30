@@ -58,7 +58,8 @@ def status():
     elif st == "done":
         sleeps_in = "not tonight"
     elif st == "waiting":
-        sleeps_in = "watching…"
+        idle = s.get("recheck_at")      # set once everyone has stopped
+        sleeps_in = dur(max(0, idle - now)) if idle else "watching…" if s.get("watching") else "paused"
     elif sl:
         sleeps_in = dur(sl - now) if sl > now else "now"
     else:

@@ -180,7 +180,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
     if (!S) return;
     var now = Date.now() / 1000 + S._skew, st = S.state, left = S.sleep_at ? S.sleep_at - now : null;
     var badge = { scheduled: S.manual ? "Sleep requested" : (S.extend_min ? "Extended" : "Scheduled"),
-                  waiting: "Someone watching", cancelled: "Cancelled tonight", done: "Staying on",
+                  waiting: S.recheck_at ? "Viewers stopped" : S.watching ? "Someone watching" : "Paused", cancelled: "Cancelled tonight", done: "Staying on",
                   asleep: "Going to sleep", offline: "Scheduler off" }[st] || st;
     var b = $("badge"); b.textContent = badge;
     b.className = "badge " + st + (st === "scheduled" && left != null && left < 900 ? " soon" : "");
@@ -196,9 +196,10 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
       if (left < 900) tone = "warn";
     } else if (st === "waiting") {
       icon("play"); tone = "warn";
-      count = S.recheck_at ? dur(S.recheck_at - now, true) : "…"; sub = "next check";
-      head = "Waiting for viewers";
-      det = "Someone is watching Jellyfin. It checks every 20 minutes and gives up after 2 hours.";
+      count = S.recheck_at ? dur(Math.max(0, S.recheck_at - now), true) : "On"; sub = S.recheck_at ? "until sleep" : "while watching";
+      head = S.recheck_at ? "Everyone has stopped" : S.watching ? "Someone is watching" : "Paused, staying on";
+      det = S.recheck_at ? "The server sleeps when this reaches zero. Press play in Jellyfin to keep it on."
+          : "The server sleeps 10 minutes after they stop. Pausing keeps it on.";
     } else if (st === "cancelled") {
       icon("sun"); tone = "ok"; count = "Off"; sub = "tonight";
       head = "No sleep tonight"; det = "The server stays on until tomorrow night. Turn it back on any time.";
