@@ -299,7 +299,7 @@ The categories `tv`, `movies` and `music` are created by Sonarr, Radarr and Lida
 4. **Settings → Apps → Sync Profiles → Standard**: Minimum Seeders `5`. Dead torrents with 0-2 seeds are never grabbed in the first place.
 5. **Indexers → Add Indexer**: add the public indexers that work in your country, plus an anime one (e.g. Nyaa) if you watch anime. If an indexer fails with a Cloudflare error, edit it and add the tag `flaresolverr`.
    - Test each one. Remove any that keep failing or are very slow: one slow indexer slows *every* search.
-   - **Set priorities** (edit the indexer → show advanced → *Indexer Priority*, 1-50, **lowest wins**). It decides between releases of equal quality and score. Specialised sites (EZTV, YTS, Nyaa, SubsPlease) around 10, general ones at the default 25, sites that keep giving you fakes at 45. After a few weeks, adjust by which indexers' grabs actually import (**Activity → History** in Sonarr/Radarr).
+   - **Set priorities** (edit the indexer → show advanced → *Indexer Priority*, 1-50, **lowest wins**). It decides between releases of equal quality and score. Specialised sites (YTS, Nyaa, SubsPlease) around 10, general ones at the default 25, sites that keep giving you fakes at 45. After a few weeks, adjust by which indexers' grabs actually import (**Activity → History** in Sonarr/Radarr).
    - Prowlarr pushes them to Sonarr/Radarr by itself (Full Sync).
 
 ### 7.3 Common settings for Sonarr **and** Radarr
@@ -449,7 +449,7 @@ Every alert from the scripts is a small card with an icon, a colour and the logo
 | Power is back | Went out ~14:10, back 16:25, down for 2h 15m |
 | Daily check: all good | 11/11 apps responding · 6/6 automatic jobs OK · Media storage 61% full |
 
-Each alert is sent with a plain line of text so phone notifications show words. The line is removed about 5 seconds later, so the channel shows only the card.
+Each alert is sent with a plain line of text and an emoji, so phone notifications are easy to read. The line is removed about 5 seconds later, so the channel shows only the card. The icons are linked from this repo on GitHub, not attached. To use your own, change `ICONS` in the script to a public address.
 
 **Want to know while the power is still out?** A server without power can't send anything, so something outside the house has to notice. Create a free check on [healthchecks.io](https://healthchecks.io), connect it to Discord there, and put its ping URL in `.env` as `HC_PING_URL`. If you use night sleep, set the check's schedule to your waking hours.
 
@@ -489,7 +489,7 @@ sudo tailscale up
 
 Install Tailscale on your phone/laptop and log in with the same account. Jellyfin is now at `http://<server-name>:8096` from anywhere. For family/friends: share the server from the Tailscale admin console (*Share…*) and they install Tailscale + the Jellyfin app.
 
-Apps: the official **Jellyfin** apps (Android, iOS, Android TV, Fire TV, web). Web plugins (like the media bar below) only show in the official apps, because those load Jellyfin's web interface. Third-party players (Findroid, Streamyfin, Infuse ...) draw their own screens.
+Apps: the official **Jellyfin** apps (Android, iOS, Android TV, Fire TV, web). Web plugins (like the Moonglass theme [below](#jellyfin-plugins-worth-adding)) only show in the official apps, because those load Jellyfin's web interface. Third-party players (Findroid, Streamyfin, Infuse ...) draw their own screens.
 
 ---
 
@@ -534,9 +534,25 @@ It prints the address and where the password is. It listens **only on your Tails
 
 **Dashboard → Plugins → Catalog** (add the plugin's repository under *Repositories* if it isn't listed):
 
+- **[Moonglass](https://github.com/Brian-Kareithi/Moonglass)**: the look of the original server, in one plugin. See below.
 - **Intro Skipper**: "Skip Intro" button, like Netflix.
-- **Media Bar Enhanced** (needs **File Transformation**): Netflix-style banner with trailers on the home screen. If it shows in the browser but not in the phone app: clear the app's cache (Android: App info → Storage → Clear cache). Also check the bar isn't turned off for that device in the plugin's own menu.
 - **Open Subtitles** / **Fanart**: subtitles and better artwork.
+
+#### Moonglass: the theme and home banner
+
+[![The Jellyfin home page with Moonglass](https://raw.githubusercontent.com/Brian-Kareithi/Moonglass/main/docs/screenshots/home.png)](https://github.com/Brian-Kareithi/Moonglass)
+
+A dark glass theme with a floating navbar, a Netflix-style banner with trailers on the home page, and matching login, player and admin pages. It also makes Live TV open on Channels. It needs Jellyfin 12.0 or newer, and no custom CSS or other plugins.
+
+1. **Dashboard → Plugins → Manage Repositories**, add:
+
+   ```
+   https://raw.githubusercontent.com/Brian-Kareithi/Moonglass/main/manifest.json
+   ```
+2. Install **Moonglass** from the plugin list, then run `docker restart jellyfin` and refresh the browser.
+3. Change the accent colour and the banner under **Dashboard → Plugins** in the side menu.
+
+*Used Media Bar Enhanced or a custom CSS theme before?* Uninstall the first and empty the box in **Dashboard → Branding**, because Moonglass replaces both. Keep **File Transformation** if you use Intro Skipper. If the new look shows in the browser but not in the phone app, clear the app's cache (Android: App info → Storage → Clear cache).
 
 ---
 
@@ -560,7 +576,9 @@ Things that went wrong on the original server, so they don't go wrong on yours:
 | Release had `.exe` / `.lnk` files, or is a `.zip` | Fake, usually malware. Often a new episode with a huge seeder count, sometimes with a small "readme" video beside the program. The scripts remove and blocklist these. Never run anything from a download. |
 | Removed a fake and Sonarr grabbed another one | Marking a download as failed starts a new search straight away. Remove it from **Activity → Queue** with *Blocklist* and without searching again, then pick a release yourself with *Interactive Search*. |
 | Disks fill up although the library is small | Seeding torrents whose library file was replaced or deleted still use space. Compare `du -sh /mnt/media/*`, and remove old torrents **with their files** in qBittorrent. |
-| Phone notification shows only `warn.png` or another file name | The message had a card and icons but no plain text. `discord_card.py` sends the text along with the card and removes it from the channel a few seconds later. Update it if yours is older. |
+| Phone notification shows a big icon, or only a file name like `warn.png` | The icons were attached to the message. `discord_card.py` now links them, and sends a line of plain text for the notification. Run `git pull` if yours is older. |
+| Prowlarr: "Indexers have no definition and will not work" | Prowlarr dropped support for that site (it happened to EZTV in December 2026). It can't be added back: delete the indexer and use the others. |
+| A Jellyfin plugin is installed but nothing changed | Plugins only start after Jellyfin restarts: `docker restart jellyfin`, then refresh the browser with Ctrl+F5. |
 | CPU or RAM popup says "Couldn't load live data" | The browser can't reach port 8796. Check `systemctl --user status taskman`, and your firewall ([section 3](#3-install-the-os-and-docker)). The dashboard must be opened on port 3000 over plain `http`. |
 | CPU is always around one full core busy | Look at the CPU popup. qBittorrent does this when it keeps a very large number of torrents active at once: remove or pause old ones you no longer want to seed. |
 | Discord webhook returns 403 from a script | Discord blocks Python's default User-Agent. The scripts send their own (see `common.py`). |
@@ -594,7 +612,7 @@ The media itself is replaceable (it can be re-downloaded). `APPDATA` is your wat
 ├── scripts/
 │   ├── install.sh            installs cron jobs + services
 │   ├── common.py             shared helpers (reads .env, API keys)
-│   ├── discord_card.py       sends the Discord cards (images in icons/)
+│   ├── discord_card.py       sends the Discord cards (icons in icons/)
 │   ├── pool-ok               "are all media disks mounted?"
 │   ├── staggered-start.sh    boot order + watchdog + disk guard (service)
 │   ├── pool-recover.sh       clean-up after a disk came back
