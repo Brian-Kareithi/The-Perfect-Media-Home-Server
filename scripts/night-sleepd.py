@@ -3,8 +3,10 @@
 
 Every 2 s it works out TONIGHT's sleep time:
     SLEEP_AT + any extension    (or an explicit "sleep in N min" request, or none if cancelled)
-and then: Discord warning 10 min before -> if someone is watching Jellyfin,
-re-check every 20 min, max 2 h -> suspend to RAM with an RTC alarm for WAKE_AT.
+and then: Discord warning 10 min before -> wait while anyone has something open in
+Jellyfin (playing or paused, no time limit) -> once nothing has been open for
+10 min -> suspend to RAM with an RTC alarm for WAKE_AT. Still watching 30 min
+before WAKE_AT: no sleep that night.
 
 "Night" = WAKE_AT one day -> WAKE_AT the next (keyed by the first date), so a
 cancel/extend only ever applies to the current night.
@@ -36,8 +38,8 @@ SLEEP_AT = hhmm(ENV.get("SLEEP_AT") or "23:00")
 WAKE_AT = hhmm(ENV.get("WAKE_AT") or "07:30")
 MORNING_S = 1800                 # booting/awake this close to WAKE_AT: don't sleep any more this night
 WARN_S = 600                     # warn this long before sleeping
-WATCH_STEP_S = 20 * 60           # someone watching: check again every 20 min ...
-WATCH_MAX_S = 2 * 3600           # ... for at most 2 h, then sleep anyway
+IDLE_S = 600                     # sleep only when nothing was playing or paused for this long
+POLL_S = 10                      # how often to ask Jellyfin
 BOOT_SETTLE_S = 600              # after a night-time boot, wait this long
 
 _st = os.stat(REPO)
@@ -109,17 +111,19 @@ def night_key(t):
     return d
 
 
-def jellyfin_playing():
+def jellyfin_viewers():
+    """(playing, paused) sessions, or None if Jellyfin can't be asked."""
     key = ENV.get("JELLYFIN_API_KEY")
     if not key:
-        return 0
+        return None
     try:
         req = urllib.request.Request("http://127.0.0.1:8096/Sessions",
                                      headers={"Authorization": f'MediaBrowser Token="{key}"'})
         s = json.load(urllib.request.urlopen(req, timeout=10))
-        return sum(1 for x in s if x.get("NowPlayingItem") and not (x.get("PlayState") or {}).get("IsPaused"))
+        p = [bool((x.get("PlayState") or {}).get("IsPaused")) for x in s if x.get("NowPlayingItem")]
+        return p.count(False), p.count(True)
     except Exception:
-        return 0
+        return None
 
 
 def control_for(night):
@@ -177,6 +181,7 @@ def main():
         os.makedirs(d, exist_ok=True)
         os.chown(d, UID, GID)
     boot_t = time.time()
+    slept_night = None              # don't sleep twice in one night (early wake = stay on)
     booted_at_night = None          # night key if this service started during the night window
     t0 = now()
     n0 = night_key(t0)
@@ -184,18 +189,22 @@ def main():
         booted_at_night = n0
         uptime = float(open("/proc/uptime").read().split()[0])
         log(f"started during night hours (uptime {int(uptime)} s)")
+        old = read_json(STATUS)
         if uptime < 900:     # a real boot, e.g. power came back
             notify(f"[moon] Server came on during the night ({t0:%H:%M}), probably after a power cut. "
                    f"Going back to sleep in 10 minutes until {WAKE_AT[0]:02d}:{WAKE_AT[1]:02d}. "
                    "To keep it on: open the Night sleep page (port 8797).", 30)
+        elif old.get("night") == str(n0) and (old.get("state") == "done" or old.get("manual")):
+            slept_night = n0      # already slept tonight, or a sleep time was asked for: a restart keeps that
         else:                # scheduler (re)started by hand at night
             notify(f"[moon] Night-sleep scheduler started: the server sleeps in 10 minutes "
                    f"(wakes at {WAKE_AT[0]:02d}:{WAKE_AT[1]:02d}). Change it on the Night sleep page (port 8797).")
 
-    slept_night = None              # don't sleep twice in one night (early wake = stay on)
     warned_for = None               # target we already warned about
-    watch_since = None              # first time we saw someone watching at sleep time
-    watch_next = 0
+    viewers = (0, 0)                # (playing, paused) at the last look
+    last_seen = None                # last time anything was playing or paused
+    next_look = 0
+    told = False                    # "someone is watching" already sent
     last_ctl = None
 
     while True:
@@ -219,7 +228,7 @@ def main():
             elif ctl["extend_min"] != last_ctl[2]:
                 notify(f"[clock] Sleep moved to {(bedtime(night) + timedelta(minutes=ctl['extend_min'])):%H:%M}.")
             warned_for = None
-            watch_since = None
+            told = False
         last_ctl = sig
 
         cutoff = cutoff_of(night)
@@ -245,10 +254,9 @@ def main():
         while wake < base_t + timedelta(minutes=30):
             wake += timedelta(days=1)
         wake_ts = wake.timestamp()
-        watching = 0
 
         if target is None:
-            watch_since = None
+            last_seen, told = None, False
             write_status(state, None, wake_ts, ctl, 0, None, night)
             time.sleep(2)
             continue
@@ -261,35 +269,28 @@ def main():
             else:
                 notify(f"[moon] Server going to sleep in {max(1, round(left / 60))} minutes "
                        f"(wakes at {hm(wake_ts)}). To keep it on: open the Night sleep page (port 8797).")
+        if left <= IDLE_S and not manual and time.time() >= next_look:
+            next_look = time.time() + POLL_S
+            seen = jellyfin_viewers()
+            viewers = seen or (0, 0)
+            if sum(viewers):
+                last_seen = time.time()
         if left > 0:
-            watch_since = None
             write_status(state, target, wake_ts, ctl, 0, None, night)
             time.sleep(2)
             continue
 
-        # --- sleep time reached. Someone watching? (not for a manual "sleep now" request)
-        if not manual:
-            if watch_since is None:
-                watching = jellyfin_playing()
-                if watching:
-                    watch_since, watch_next = time.time(), time.time() + WATCH_STEP_S
-                    notify("[movie] Someone is watching Jellyfin: sleep postponed "
-                           "(checking every 20 min, max 2 hours).")
-                    log(f"Jellyfin: {watching} playing, waiting")
-            if watch_since is not None and time.time() - watch_since < WATCH_MAX_S:
-                if time.time() < watch_next:
-                    write_status("waiting", target, wake_ts, ctl, 1, watch_next, night)
-                    time.sleep(2)
-                    continue
-                watching = jellyfin_playing()          # the 20-minute re-check
-                if watching:
-                    watch_next = min(time.time() + WATCH_STEP_S, watch_since + WATCH_MAX_S)
-                    log(f"Jellyfin: still {watching} playing")
-                    write_status("waiting", target, wake_ts, ctl, watching, watch_next, night)
-                    time.sleep(2)
-                    continue
-            elif watch_since is not None:
-                log("waited 2 h for Jellyfin, sleeping anyway")
+        # --- sleep time reached. Wait for viewers (not for a manual "sleep now" request)
+        if not manual and last_seen is not None and time.time() - last_seen < IDLE_S:
+            if sum(viewers) and not told:
+                told = True
+                notify("[movie] Someone is watching Jellyfin: the server stays on and sleeps "
+                       "10 minutes after they stop. Pausing keeps it on.")
+                log(f"Jellyfin: {viewers[0]} playing, {viewers[1]} paused, waiting")
+            write_status("waiting", target, wake_ts, ctl, viewers[0],
+                         None if sum(viewers) else last_seen + IDLE_S, night, viewers[1])
+            time.sleep(2)
+            continue
 
         # --- go to sleep
         write_status("asleep", target, wake_ts, ctl, 0, None, night)
@@ -300,10 +301,10 @@ def main():
             c["sleep_at"] = None
             write_json(CONTROL, c)
         last_ctl = (c["night"], c["skip"], c["extend_min"], c["sleep_at"])
-        warned_for, watch_since = None, None
+        warned_for, last_seen, told = None, None, False
 
 
-def write_status(state, target, wake_ts, ctl, watching, recheck, night):
+def write_status(state, target, wake_ts, ctl, watching, recheck, night, paused=0):
     write_json(STATUS, {
         "state": state,                         # scheduled | waiting | cancelled | done | asleep
         "night": str(night),
@@ -313,7 +314,8 @@ def write_status(state, target, wake_ts, ctl, watching, recheck, night):
         "extend_min": ctl["extend_min"],
         "manual": bool(ctl["sleep_at"]),
         "watching": watching,
-        "recheck_at": recheck,
+        "paused": paused,
+        "recheck_at": recheck,                  # waiting: sleeps at this time unless someone presses play
         "updated": time.time(),
         "sleep_hm": hm(target.timestamp()) if target else None,
         "wake_hm": hm(wake_ts),
