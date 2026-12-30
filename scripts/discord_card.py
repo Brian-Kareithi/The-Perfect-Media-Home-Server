@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discord sender: turns a plain text alert into cards with real icons (PNG files sent with the message).
+"""Discord sender: turns a plain text alert into cards with real icons (linked PNG files).
 
 A marker at the start of a line picks the icon and starts a new card. It is not shown:
   [ok] [warn] [fix] [folder] [refresh] [ban] [wait] [movie] [moon] [sun] [clock] [bolt] [restart] [disk]
@@ -8,12 +8,17 @@ Lines without a marker are added to the card above them.
   Shell:  discord_card.py [--dry-run] "[ok] Title. Details"
 The webhook comes from DISCORD_WEBHOOK_URL in .env. Without one, nothing is sent.
 """
-import json, os, re, sys, time, urllib.error, urllib.request, uuid
+import json, os, re, sys, time, urllib.error, urllib.request
 
-ICONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons")
+DIR = os.path.dirname(os.path.abspath(__file__))
+# Discord fetches the icons itself, so they must be on the public internet: this is the icons/ folder on GitHub.
+ICONS = "https://raw.githubusercontent.com/Brian-Kareithi/The-Perfect-Media-Home-Server/main/scripts/icons"
 COLOR = {"warn": 0xE8920C, "ok": 0x1F9D55, "fix": 0x4C6FFF, "folder": 0x4C6FFF, "refresh": 0x4C6FFF, "ban": 0xDC3C3D,
          "wait": 0x6B7280, "movie": 0x8B5CF6, "moon": 0x4F46A5, "sun": 0xE8920C, "clock": 0x4F46A5, "bolt": 0xE0A106,
          "restart": 0x5865F2, "disk": 0xDC3C3D}
+# Emoji shown in the phone notification for each icon.
+PHONE = {"warn": "⚠️", "ok": "✅", "fix": "🔧", "folder": "📂", "refresh": "🔁", "ban": "🚫", "wait": "⏳", "movie": "🎬",
+         "moon": "🌙", "sun": "☀️", "clock": "⏰", "bolt": "⚡", "restart": "🔄", "disk": "💽"}
 MARK = re.compile(r"\[(%s)\] ?" % "|".join(COLOR))
 
 
@@ -45,42 +50,31 @@ def cards(text, app=None):
 
 
 def request(url, embeds):
-    """embeds: normal Discord embeds, plus optional 'icon' and 'app' keys naming files in icons/."""
-    files, done, room = {}, [], 5500             # Discord allows 6000 characters per message
-    # Plain-text line for phone notifications: without it they can show only the icon file names.
+    """embeds: normal Discord embeds, plus optional 'icon' and 'app' keys naming files in icons/.
+    Icons are linked, never attached: phones show an attached file as a big picture in the notification."""
+    done, room = [], 5500                        # Discord allows 6000 characters per message
+    # Plain text for the phone notification, one line per card, starting with an emoji.
     # post() removes it again afterwards, so the channel shows only the card.
-    preview = " | ".join(": ".join(x for x in (e.get("title"), " ".join(re.sub(r"[*`•]", "", e.get("description") or "").split())[:160]) if x)
-                         for e in embeds)[:400]
+    preview = "\n".join(f"{PHONE.get(e.get('icon'), '🔔')} " + ": ".join(x for x in (
+        e.get("title"), " ".join(re.sub(r"[*`•]", "", e.get("description") or "").split())[:160]) if x) for e in embeds)[:400]
     for e in embeds:
         e = {k: v for k, v in e.items() if v not in (None, "")}
         icon, app = e.pop("icon", None), e.pop("app", None)
-        for name in (icon, app and f"app-{app}"):
-            if name and name not in files:
-                try:
-                    with open(f"{ICONS}/{name}.png", "rb") as f:
-                        files[name] = f.read()
-                except OSError:
-                    pass
-        if icon in files:
-            e["author"] = {"name": e.pop("title", "Media Server")[:250], "icon_url": f"attachment://{icon}.png"}
+        if icon in PHONE:
+            e["author"] = {"name": e.pop("title", "Media Server")[:250], "icon_url": f"{ICONS}/{icon}.png"}
         elif "title" in e:
             e["title"] = e["title"][:250]
-        if app and f"app-{app}" in files:
-            e["thumbnail"] = {"url": f"attachment://app-{app}.png"}
+        if app and os.path.exists(f"{DIR}/icons/app-{app}.png"):
+            e["thumbnail"] = {"url": f"{ICONS}/app-{app}.png"}
         if "description" in e:
             limit = max(100, min(4000, room))
             if len(e["description"]) > limit:
                 e["description"] = e["description"][:limit - 12] + "\n…and more"
             room -= len(e["description"])
         done.append(e)
-    b = uuid.uuid4().hex
-    body = (f'--{b}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n'
-            + json.dumps({"username": "Media Server", "content": preview, "embeds": done, "allowed_mentions": {"parse": []}}) + "\r\n").encode()
-    for i, (n, data) in enumerate(files.items()):
-        body += (f'--{b}\r\nContent-Disposition: form-data; name="files[{i}]"; filename="{n}.png"\r\n'
-                 f"Content-Type: image/png\r\n\r\n").encode() + data + b"\r\n"
-    return urllib.request.Request(url, body + f"--{b}--\r\n".encode(), {   # Discord rejects Python's default User-Agent
-        "Content-Type": f"multipart/form-data; boundary={b}", "User-Agent": "media-server-scripts"})
+    body = json.dumps({"username": "Media Server", "content": preview, "embeds": done, "allowed_mentions": {"parse": []}}).encode()
+    return urllib.request.Request(url, body, {   # Discord rejects Python's default User-Agent
+        "Content-Type": "application/json", "User-Agent": "media-server-scripts"})
 
 
 def post(url, embeds, timeout=20):
