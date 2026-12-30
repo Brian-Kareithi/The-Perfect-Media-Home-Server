@@ -451,6 +451,7 @@ li.service[data-name="Spotify Downloader"] { --icon-bg: #DDF7E6; }
 li.service[data-name="qBittorrent"]      { --icon-bg: #E3F0FE; }
 li.service[data-name="Prowlarr"]         { --icon-bg: #FDF1DD; }
 li.service[data-name="Speedtest"]        { --icon-bg: #E3F0FE; }
+li.service[data-name="Internet Outages"] { --icon-bg: #E3F0FE; }
 li.service[data-name="Uptime Kuma"]      { --icon-bg: #DDF7EF; }
 
 /* ---------- Metric containers (identical for every service) -------------- */
@@ -1126,7 +1127,7 @@ li.service[data-playing="paused"] .service-title::after { animation-play-state: 
 .service-block[data-flow="down"] { --tone: var(--accent); }
 .service-block[data-flow="up"]   { --tone: var(--good); }
 
-/* site checks: red when something is down */
+/* internet and site checks: green when fine, red when not */
 .service-card .service-block[data-mood="good"] { background: var(--good-tint) !important; }
 .service-card .service-block[data-mood="good"] .service-block-value { color: #0B7F64 !important; }
 .service-card .service-block[data-mood="bad"] { background: var(--bad-tint) !important; }

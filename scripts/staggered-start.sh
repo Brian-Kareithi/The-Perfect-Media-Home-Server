@@ -25,9 +25,10 @@ WAVES=(
   "qbittorrent prowlarr flaresolverr"
   "sonarr radarr lidarr"
   "seerr"
+  "spotweb"          # optional
 )
 # Containers that write to the media pool: never run while a disk is missing.
-POOL_DEPENDENT="qbittorrent sonarr radarr lidarr"
+POOL_DEPENDENT="qbittorrent sonarr radarr lidarr spotweb"
 
 DISK=$(envv SYSTEM_DISK); DISK=${DISK:-sda}   # the disk holding the OS + docker + appdata
 JELLYFIN_URL=http://localhost:8096/health

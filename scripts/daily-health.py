@@ -22,6 +22,7 @@ APPS = {
     "lidarr": ("Lidarr", "8686/ping"), "prowlarr": ("Prowlarr", "9696/ping"), "seerr": ("Seerr", "5055/api/v1/status"),
     "qbittorrent": ("qBittorrent", "8080/"), "flaresolverr": ("FlareSolverr", "8191/health"),
     "uptime-kuma": ("Uptime Kuma", "3001/"), "homepage": ("Homepage", "3000/"), "sleepctl": ("Night sleep page", "8797/"),
+    "speedtest-ui": ("Speedtest", "8770/"), "outages": ("Internet Outages", "8099/"), "spotweb": ("Spotify Downloader", "8795/api/health"),
 }
 
 

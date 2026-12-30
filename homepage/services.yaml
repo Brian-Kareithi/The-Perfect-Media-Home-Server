@@ -57,6 +57,27 @@
           type: seerr
           url: http://seerr:5055
           key: "{{HOMEPAGE_VAR_SEERR_KEY}}"
+    # Spotify Downloader: remove the # signs if you turned it on (COMPOSE_PROFILES in .env)
+    # - Spotify Downloader:
+    #     href: http://{{HOMEPAGE_VAR_SERVER}}:8795
+    #     description: Download Spotify playlists
+    #     icon: spotify
+    #     server: my-docker
+    #     container: spotweb
+    #     widget:
+    #       type: customapi
+    #       url: http://spotweb:8795/api/stats
+    #       refreshInterval: 15000
+    #       mappings:
+    #         - field: active
+    #           label: Active
+    #           format: number
+    #         - field: tracks
+    #           label: Tracks
+    #           format: number
+    #         - field: playlists
+    #           label: Playlists
+    #           format: number
 
 - Downloads:
     - qBittorrent:
@@ -113,3 +134,47 @@
     #           label: Sleeps in
     #         - field: wakes
     #           label: Wakes
+    # Speedtest and Internet Outages: the same, for the ones you turned on
+    # - Speedtest:
+    #     href: http://{{HOMEPAGE_VAR_SERVER}}:8770
+    #     description: Internet speed of this server
+    #     icon: mdi-speedometer
+    #     server: my-docker
+    #     container: speedtest-ui
+    #     widget:
+    #       type: customapi
+    #       url: http://speedtest-ui:8770/api/latest
+    #       refreshInterval: 60000
+    #       mappings:
+    #         - field: down
+    #           label: Down
+    #           format: float
+    #           suffix: ' Mbps'
+    #         - field: up
+    #           label: Up
+    #           format: float
+    #           suffix: ' Mbps'
+    #         - field: ping
+    #           label: Ping
+    #           format: float
+    #           suffix: ' ms'
+    # - Internet Outages:
+    #     href: http://{{HOMEPAGE_VAR_SERVER}}:8099
+    #     description: When the internet was down
+    #     icon: mdi-wifi-alert
+    #     server: my-docker
+    #     container: outages
+    #     widget:
+    #       type: customapi
+    #       url: http://outages:8099/api
+    #       refreshInterval: 60000
+    #       mappings:
+    #         - field: state
+    #           label: Internet
+    #         - field: w7.count
+    #           label: Drops 7d
+    #           format: number
+    #         - field: w30.uptime
+    #           label: Uptime 30d
+    #           format: float
+    #           suffix: '%'

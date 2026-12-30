@@ -9,7 +9,7 @@ S=$ROOT/scripts
 [[ -f $ROOT/.env ]] || { echo "Create $ROOT/.env first (cp .env.example .env)"; exit 1; }
 STATE_DIR=$(grep -m1 '^STATE_DIR=' "$ROOT/.env" | cut -d= -f2- | tr -d "\"'")
 STATE_DIR=${STATE_DIR:-$HOME/.local/state/media-server}
-mkdir -p "$STATE_DIR"/{power,night-sleep}
+mkdir -p "$STATE_DIR"/{power,night-sleep,speedtest,outages,spotify}
 TZN=$(grep -m1 '^TZ=' "$ROOT/.env" | cut -d= -f2- | tr -d "\"'")
 TZN=${TZN:-UTC}
 chmod +x "$S"/*.sh "$S"/*.py "$S"/pool-ok
@@ -25,6 +25,9 @@ L=$STATE_DIR
   echo "*/10 * * * * $S/unreleased-guard.py >> $L/unreleased-guard.log 2>&1 $TAG: block fakes of movies and episodes that are not out yet"
   echo "15 * * * *   $S/media-sort.py >> $L/media-sort.log 2>&1 $TAG: sort shows into Anime / Cartoons / TV"
   echo "30 * * * *   $S/seerr-cancel-available.py >> $L/seerr-cancel.log 2>&1 $TAG: close requests that are already available"
+  if grep -qE '^LIVE_TV_COUNTRY=[^[:space:]#]' "$ROOT/.env"; then
+    echo "20 8 * * *   $S/iptv-list.py >> $L/iptv-list.log 2>&1 $TAG: refresh the free Live TV channels"
+  fi
 } | crontab -
 echo "cron jobs installed:"; crontab -l | grep "$TAG"
 

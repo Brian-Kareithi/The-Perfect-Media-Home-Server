@@ -17,6 +17,9 @@
     "Seerr": "Where people request movies and TV shows. Requests are auto-approved and sent to Radarr or Sonarr.",
     "qBittorrent": "The download client. Torrents sent by Sonarr, Radarr and Lidarr download here.",
     "Uptime Kuma": "Checks that each service is up and sends a Discord alert when one goes down.",
+    "Spotify Downloader": "Paste a Spotify playlist, album or track link and it downloads the songs into the Music library. Playlists show up in Jellyfin.",
+    "Speedtest": "Runs an Ookla speed test from this server and keeps a history of results.",
+    "Internet Outages": "A log of when the home internet connection dropped and for how long.",
     "Night sleep": "How long the server has been on and when it sleeps tonight. Open it to stay up longer, cancel tonight's sleep or sleep in a few minutes.",
     "FlareSolverr": "Gets Prowlarr past Cloudflare's \"are you human\" pages."
   };
@@ -158,6 +161,59 @@
     });
   }
 
+  /* ---------- Internet Outages ------------------------------------------- */
+
+  function renderOutages(box, d) {
+    box.innerHTML = "";
+    if (!d || !d.hasData) { head(box, "Connection"); return empty(box, "No outage data recorded yet."); }
+    var up = d.state === "UP";
+    var since = d.sinceTs ? ago(d.sinceTs * 1000).replace(" ago", "") : "";
+    head(box, "Connection", (up ? "Online" : "Offline") + (since ? " for " + since : ""), up ? "is-good" : "is-bad");
+
+    var tiles = el("div", "live-tiles");
+    [["24 hours", d.w1], ["7 days", d.w7], ["30 days", d.w30]].forEach(function (w) {
+      var v = w[1] || {};
+      var t = tile(w[0], pct(v.uptime, 2), v.uptime < 99.5 ? "is-warn" : "");
+      t.appendChild(el("div", "live-tile-sub", (v.count || 0) + " drop" + (v.count === 1 ? "" : "s") + " · " + dur(v.down)));
+      tiles.appendChild(t);
+    });
+    box.appendChild(tiles);
+
+    var days = d.days || [];
+    if (days.length) {
+      var maxDown = Math.max.apply(null, days.map(function (x) { return x.down || 0; }).concat([60]));
+      var chart = el("div", "live-days");
+      days.forEach(function (x) {
+        var b = el("div", "live-day" + (!x.tracked ? " is-none" : x.down ? " is-bad" : ""));
+        if (x.down) b.style.height = Math.max(18, Math.sqrt(x.down / maxDown) * 100) + "%";
+        b.title = x.label + (x.tracked ? " · " + (x.count ? x.count + " drop" + (x.count > 1 ? "s" : "") + ", " + dur(x.down) + " down" : "no drops") : " · not tracked");
+        chart.appendChild(b);
+      });
+      var cap = el("div", "live-meta");
+      cap.appendChild(el("span", null, "Last " + days.length + " days"));
+      cap.appendChild(el("span", null, "taller = longer down"));
+      box.appendChild(chart);
+      box.appendChild(cap);
+    }
+
+    var log = (d.log || []).slice(0, 5);
+    if (log.length) {
+      var h2 = el("div", "live-head live-head-sub");
+      h2.appendChild(el("span", "svc-pop-label", "Recent drops"));
+      if (d.longest) h2.appendChild(el("span", "live-count is-muted", "Longest: " + dur(d.longest.dur) + " · " + d.longest.date.replace(/^\w+ /, "")));
+      box.appendChild(h2);
+      var list = el("div", "live-list");
+      log.forEach(function (o) {
+        var r = el("div", "live-line");
+        r.appendChild(el("span", "live-dot is-bad"));
+        r.appendChild(el("span", "live-line-main", o.date.replace(/ \d{4}$/, "") + " · " + o.start.slice(0, 5) + (o.end ? "–" + o.end.slice(0, 5) : " – ongoing")));
+        r.appendChild(el("span", "live-num", dur(o.dur)));
+        list.appendChild(r);
+      });
+      box.appendChild(list);
+    }
+  }
+
   /* ---------- Uptime Kuma ------------------------------------------------ */
 
   function renderKuma(box, page, beats) {
@@ -204,6 +260,11 @@
       label: "Who's watching", every: 5000, hideBars: true,
       load: function () { return getJSON(proxy("Media", "Jellyfin", "SessionsV2")); },
       render: renderJellyfin
+    },
+    "Internet Outages": {
+      label: "Connection", every: 30000, hideStats: true,
+      load: function () { return getJSON(proxy("Monitoring", "Internet Outages")); },
+      render: renderOutages
     },
     "Uptime Kuma": {
       label: "Monitors", every: 30000, hideStats: true,
@@ -514,7 +575,8 @@
   var APP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2.5L7 15M13 15h4"/></svg>';
   // container name -> card on this page (for its name and icon)
   var CARDS = { jellyfin: "Jellyfin", sonarr: "Sonarr", radarr: "Radarr", lidarr: "Lidarr", prowlarr: "Prowlarr", seerr: "Seerr", qbittorrent: "qBittorrent",
-    "uptime-kuma": "Uptime Kuma", flaresolverr: "FlareSolverr", sleepctl: "Night sleep" };
+    "uptime-kuma": "Uptime Kuma", flaresolverr: "FlareSolverr", sleepctl: "Night sleep",
+    spotweb: "Spotify Downloader", "speedtest-ui": "Speedtest", outages: "Internet Outages" };
   var taskBy = "cpu";   // which card was clicked: cpu or mem
 
   function gib(b) { var g = b / 1073741824; return g >= 0.995 ? g.toFixed(1) + " GiB" : Math.round(b / 1048576) + " MiB"; }
@@ -810,6 +872,8 @@
 
     var down = block(card("Uptime Kuma"), "sites down");
     mark(down, "data-mood", parseFloat(value(down)) > 0 ? "bad" : "");
+    var net = block(card("Internet Outages"), "internet"), s = value(net).toUpperCase();
+    mark(net, "data-mood", s === "UP" ? "good" : s === "DOWN" ? "bad" : "");
   }
   tick();
   setInterval(tick, 2000);

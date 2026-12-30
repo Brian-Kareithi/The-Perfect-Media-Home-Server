@@ -196,6 +196,64 @@ services:
     ports: ["8797:8797"]
     restart: unless-stopped
 
+  # Optional pages. Each one only starts when its name is in COMPOSE_PROFILES in .env
+  speedtest-ui:                     # profile: speedtest
+    profiles: [speedtest]
+    build: ./speedtest
+    image: media-server/speedtest
+    container_name: speedtest-ui
+    user: "${PUID}:${PGID}"
+    environment:
+      TZ: ${TZ}
+      QBIT_URL: http://qbittorrent:8080     # can be paused during a test
+    volumes:
+      - ./speedtest:/app:ro
+      - ${STATE_DIR}/speedtest:/data
+    networks: [media-net]
+    ports: ["8770:8770"]
+    restart: unless-stopped
+
+  outages:                          # profile: outages
+    profiles: [outages]
+    image: python:3.13-alpine
+    container_name: outages
+    user: "${PUID}:${PGID}"
+    command: ["python3", "-B", "-u", "/app/monitor.py"]
+    environment:
+      TZ: ${TZ}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL}
+      ROUTER_ADDRESS: ${ROUTER_ADDRESS:-}
+    volumes:
+      - ./outages:/app:ro
+      - ./scripts:/scripts:ro
+      - ${STATE_DIR}/outages:/data
+    networks: [media-net]
+    ports: ["8099:8099"]
+    restart: unless-stopped
+
+  spotweb:                          # profile: spotify
+    profiles: [spotify]
+    build: ./spotify
+    image: media-server/spotify
+    container_name: spotweb
+    user: "${PUID}:${PGID}"
+    environment:
+      TZ: ${TZ}
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+      JELLYFIN_URL: http://host.docker.internal:8096
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY}
+      LIDARR_URL: http://lidarr:8686
+      LIDARR_API_KEY: ${LIDARR_API_KEY:-}
+    volumes:
+      - ./spotify:/app:ro
+      - ${STATE_DIR}/spotify:/data
+      - ${MEDIA_POOL}/Music:/music
+    networks: [media-net]
+    ports: ["8795:8795"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
 networks:
   media-net:
     name: media-net
