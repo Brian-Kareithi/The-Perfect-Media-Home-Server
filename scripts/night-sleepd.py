@@ -237,6 +237,8 @@ def main():
 
         if ctl["sleep_at"]:
             target = datetime.fromtimestamp(ctl["sleep_at"], TZ)
+            if target < cutoff <= t:
+                state, target = "done", None   # viewers kept it on until morning: too late to sleep
         elif ctl["skip"]:
             state = "cancelled"
         elif slept_night == night:
@@ -269,7 +271,7 @@ def main():
             else:
                 notify(f"[moon] Server going to sleep in {max(1, round(left / 60))} minutes "
                        f"(wakes at {hm(wake_ts)}). To keep it on: open the Night sleep page (port 8797).")
-        if left <= IDLE_S and not manual and time.time() >= next_look:
+        if left <= IDLE_S and time.time() >= next_look:
             next_look = time.time() + POLL_S
             seen = jellyfin_viewers()
             viewers = seen or (0, 0)
@@ -280,8 +282,8 @@ def main():
             time.sleep(2)
             continue
 
-        # --- sleep time reached. Wait for viewers (not for a manual "sleep now" request)
-        if not manual and last_seen is not None and time.time() - last_seen < IDLE_S:
+        # --- sleep time reached. Wait for viewers (also after a "sleep in N min" request)
+        if last_seen is not None and time.time() - last_seen < IDLE_S:
             if sum(viewers) and not told:
                 told = True
                 notify("[movie] Someone is watching Jellyfin: the server stays on and sleeps "
