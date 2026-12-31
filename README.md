@@ -503,7 +503,7 @@ Apps: the official **Jellyfin** apps (Android, iOS, Android TV, Fire TV, web). W
 
 ### Night sleep
 
-Suspends the server at night and wakes it with the motherboard's own alarm clock (RTC). It warns on Discord 10 minutes before. If someone is watching, it stays on for as long as they do, also while they are paused, and sleeps once nothing has been open in Jellyfin for 10 minutes. ("Sleep soon" on the page doesn't wait for viewers.) If the power comes back in the middle of the night, it goes back to sleep.
+Suspends the server at night and wakes it with the motherboard's own alarm clock (RTC). It warns on Discord 10 minutes before. If someone is watching, it stays on for as long as they do, also while they are paused, and sleeps once nothing has been open in Jellyfin for 10 minutes. "Sleep soon" on the page follows the same rule. If the power comes back in the middle of the night, it goes back to sleep.
 
 ```bash
 # 1. test it first: this should sleep, and come back by itself after a minute (some boards don't)
