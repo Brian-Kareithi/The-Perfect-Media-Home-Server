@@ -49,6 +49,22 @@ table{width:100%;border-collapse:collapse}.tb{max-height:244px;overflow-y:auto;s
 
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.tb{max-height:none}.few tr:nth-child(n+9){display:none}#more:not([hidden]){display:block}}@media(min-width:901px) and (max-width:1240px){.tq:not(p){display:none}}
 @media(max-width:640px){header{flex-wrap:wrap;gap:12px;padding-block:14px 12px}header>div{flex:1 1 calc(100% - 70px)}.go{flex:1 1 40%;margin:0;padding:0 14px}.lanes{min-height:410px}.txt{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px}.nm{width:auto;font-size:16px}.v{font-size:min(74vw/var(--c,4),clamp(34px,calc(var(--h)*.42),76px))}.mk span{font-size:13px;bottom:6px;left:5px;padding:1px 6px}.mk.l span{right:5px}.mk.best span{top:6px}#l-ping .mk{display:none}.cols{height:170px;gap:2px}.ph h2{width:100%}.hs{display:none}td,th{padding-right:6px}.leg span:last-child{display:none}}
+/* the page never scrolls: it is locked to the window and only the list of past tests scrolls */
+html,body{height:100%;overflow:hidden}
+.page{height:100vh;height:100svh;min-height:0;overflow:hidden}header,.note{flex:none}
+.lanes{flex:1 1 0;min-height:0}.lane{min-height:0}#err{max-height:4.4em;overflow:auto}
+.past{display:flex;flex:0 0 clamp(200px,36svh,420px);min-height:0;padding-block:16px 18px}.past[hidden]{display:none}
+.past .in{display:flex;flex-direction:column;min-height:0}.ph{flex:none}
+.two{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}.two>div{display:flex;flex-direction:column;min-height:0}
+.cols{flex:1;height:auto;min-height:0}.leg{flex:none}.tb,.few{flex:1;min-height:0;max-height:none;overflow-y:auto}
+.few tr:nth-child(n+9){display:table-row}#more,#more:not([hidden]){display:none}
+@media(max-width:900px){.two>div:first-child{display:none}.past{flex-basis:38svh}}
+@media(max-width:640px){header{padding-block:10px;gap:8px 12px}.go{min-height:46px}.note{padding-block:8px;font-size:14px;line-height:1.3}.past{padding-block:12px 8px}.ph{margin-bottom:6px;gap:0 16px;font-size:14px}.ph h2{width:auto;font-size:19px}.ph span+span{display:none}}
+@media(max-height:760px){.past{flex-basis:34svh;padding-block:12px}.note{padding-block:7px;min-height:0;font-size:14px}header{padding-block:10px}}
+@media(max-width:640px){.past{flex-basis:32svh}.txt{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px}.nm{width:82px;font-size:16px}.v{font-size:min(50vw/var(--c,4),clamp(24px,calc(var(--h)*.6),76px))}#tq{display:none}}
+@media(max-width:640px) and (max-height:700px){.past{flex-basis:29svh}.note{font-size:13px;padding-block:5px}.mk span{display:none}header{padding-block:8px}}
+/* low and wide (a phone on its side, a zoomed-in window): results left, past tests right */
+@media(max-height:520px) and (min-width:560px){.page{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr)}header{grid-column:1/-1;flex-wrap:nowrap;padding-block:6px}header>div{flex:0 1 auto}.go{flex:none;min-height:44px;min-width:120px}.lanes{grid-area:2/1}.note{grid-area:3/1;padding-block:5px;font-size:13px}#tq{display:none}.past{grid-area:2/2/4/3}.two{grid-template-columns:minmax(0,1fr)}.two>div:first-child,.hs{display:none}.ph{font-size:14px}.ph span+span{display:none}.mk span{display:none}.txt{flex-direction:row;align-items:center}.nm{width:78px;font-size:15px}.txt{padding-inline:16px;gap:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
