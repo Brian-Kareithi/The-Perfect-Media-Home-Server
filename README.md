@@ -503,7 +503,7 @@ Apps: the official **Jellyfin** apps (Android, iOS, Android TV, Fire TV, web). W
 
 ### Night sleep
 
-Suspends the server at night and wakes it with the motherboard's own alarm clock (RTC). It warns on Discord 10 minutes before. If someone is watching, it stays on for as long as they do, also while they are paused, and sleeps once nothing has been open in Jellyfin for 10 minutes. "Sleep soon" on the page follows the same rule. If the power comes back in the middle of the night, it goes back to sleep.
+Suspends the server at night and wakes it with the motherboard's own alarm clock (RTC). It warns on Discord 10 minutes before (you can change that). If someone is watching, it stays on for as long as they do, also while they are paused, and sleeps once nothing has been open in Jellyfin for 10 minutes. "Sleep soon" on the page follows the same rule. If the power comes back in the middle of the night, it goes back to sleep.
 
 ```bash
 # 1. test it first: this should sleep, and come back by itself after a minute (some boards don't)
@@ -515,11 +515,13 @@ sudo ./scripts/install-night-sleep.sh
 docker compose up -d
 ```
 
-Open `http://SERVER-IP:8797` to stay up longer, skip tonight, or sleep in a few minutes. The same page shows the past: each day as a 24-hour strip (on, asleep, power cut), power uptime, time lost, and a log you can filter and export. There is a ready-made dashboard card at the bottom of [`homepage/services.yaml`](homepage/services.yaml). From the command line, `touch ~/.night-sleep-skip` skips one night. The page has no login, so keep it on your home network and tailnet.
+Open `http://SERVER-IP:8797` to stay up longer, skip tonight, or sleep in a few minutes. **Settings** on that page changes the schedule for every night: sleep and wake time, which days, how early Discord warns you, how long to wait after the last viewer, or no night sleep at all. Saved settings replace `SLEEP_AT` and `WAKE_AT` from `.env` and work right away. **Restart** reboots the whole server, after asking you first.
 
-Everything on the server is offline while it sleeps. That is also why the daily search and health check run at 09:00 and 09:30: if your `WAKE_AT` is later, move them in `scripts/install.sh`.
+The same page shows the past: each day as a 24-hour strip (on, asleep, power cut), power uptime, time lost, and a log you can filter and export. There is a ready-made dashboard card at the bottom of [`homepage/services.yaml`](homepage/services.yaml). From the command line, `touch ~/.night-sleep-skip` skips one night. The page has no login, so keep it on your home network and tailnet.
 
-*Updating from the older version with `night-sleep.sh`?* Run the installer again, it replaces the old timer. After any update, run `docker compose up -d` and `docker restart sleepctl` to load the new page.
+Everything on the server is offline while it sleeps. That is also why the daily search and health check run at 09:00 and 09:30: if your wake time is later, move them in `scripts/install.sh`.
+
+*Updating from the older version with `night-sleep.sh`?* Run the installer again, it replaces the old timer. After any update, run `sudo systemctl restart night-sleep`, `docker compose up -d` and `docker restart sleepctl` to load the new version.
 
 ### Speedtest, Internet Outages and Spotify Downloader
 
