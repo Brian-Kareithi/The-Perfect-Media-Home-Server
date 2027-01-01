@@ -20,7 +20,7 @@
     "Spotify Downloader": "Paste a Spotify playlist, album or track link and it downloads the songs into the Music library. Playlists show up in Jellyfin.",
     "Speedtest": "Runs an Ookla speed test from this server and keeps a history of results.",
     "Internet Outages": "A log of when the home internet connection dropped and for how long.",
-    "Night sleep": "How long the server has been on and when it sleeps tonight. Open it to stay up longer, cancel tonight's sleep or sleep in a few minutes.",
+    "Night sleep": "How long the server has been on and when it sleeps tonight. Open it to stay up longer, cancel tonight's sleep, change the sleep times or restart the server.",
     "FlareSolverr": "Gets Prowlarr past Cloudflare's \"are you human\" pages."
   };
 

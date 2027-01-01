@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Settings · Uptime</title>
+<meta name="theme-color" content="#F3F6FF">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--STYLE-->
+<style>
+.pg{height:auto;overflow:visible}
+.in.st{display:flex;flex-direction:column;height:auto;max-width:800px;padding-bottom:40px}
+.set{padding:4px var(--pad)}
+.ln{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;padding:14px 0;border-bottom:1px solid rgba(160,185,225,.35)}.ln:last-child{border-bottom:0}
+.ln h2{margin:0;font-size:1.06em;font-weight:700}.ln p{margin:2px 0 0;color:#5A6A82;font-size:.94em}.ln>div:first-child{min-width:0}
+.tm{min-height:44px;width:136px;padding:0 12px;border:0;border-radius:13px;background:rgba(255,255,255,.78);box-shadow:var(--e),var(--f);font-weight:700;font-size:max(16px,1em)}
+.ln .stepper{flex:none;width:150px}.ln .stepper input{font-size:max(16px,1em)}
+.sw{position:relative;flex:none;width:54px;height:32px;border:0;border-radius:99px;background:#B4C3DB;transition:background .2s}.sw::before{content:"";position:absolute;inset:-6px}.sw i{position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(20,38,74,.3);transition:transform .2s}.sw[aria-checked=true]{background:#1569C2}.sw[aria-checked=true] i{transform:translateX(22px)}
+.days{display:flex;gap:6px}.days button{width:44px;height:44px;padding:0;border:0;border-radius:13px;font-weight:700;font-size:.9em;color:#5A6A82;background:rgba(255,255,255,.78);box-shadow:var(--e),var(--f)}.days button[aria-pressed=true]{background:#1569C2;color:#fff}
+.off{opacity:.5}.sum{margin:0;padding:0 4px;color:#5A6A82}.sum b{color:#14264A}.sum.err,.sum.err b{color:#A32A33}
+#rest{border-bottom:1px solid rgba(160,185,225,.35)}
+.acts{display:flex;justify-content:flex-end;gap:10px}
+@media (max-width:639px){.ln.w{flex-direction:column;align-items:stretch}.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.days button{width:auto}.acts .btn{flex:1}}
+</style>
+</head>
+<body>
+<div class="pg">
+<!--ART-->
+<main class="in st">
+<header class="head"><a href="./" aria-label="Back to Uptime" class="card back"><svg class="i"><use href="#i-left"/></svg></a><div style="min-width:0"><h1>Settings</h1><p>Night sleep, for every night</p></div></header>
+<form id="form" class="sec" novalidate>
+<div class="card set">
+  <div class="ln"><div><h2 id="l-en">Night sleep</h2><p>Let the server sleep by itself at night.</p></div><button type="button" class="sw" id="enabled" role="switch" aria-checked="true" aria-labelledby="l-en"><i></i></button></div>
+  <div id="rest">
+  <div class="ln"><div><h2><label for="sleep">Sleep time</label></h2><p>When the server goes to sleep.</p></div><input class="tm" type="time" id="sleep" required></div>
+  <div class="ln"><div><h2><label for="wake">Wake time</label></h2><p>When it turns itself back on.</p></div><input class="tm" type="time" id="wake" required></div>
+  <div class="ln w"><div><h2>Sleep days</h2><p>The evenings it sleeps on.</p></div><div class="days" id="days" role="group" aria-label="Sleep days"></div></div>
+  </div>
+  <div class="ln"><div><h2><label for="warn">Discord warning</label></h2><p>Minutes before sleep. 0 means no warning.</p></div><div class="stepper"><button type="button" data-for="warn" data-by="-5" aria-label="Less"><svg class="i"><use href="#i-minus"/></svg></button><input type="number" id="warn" min="0" max="60" inputmode="numeric"><button type="button" data-for="warn" data-by="5" aria-label="More"><svg class="i"><use href="#i-plus"/></svg></button></div></div>
+  <div class="ln"><div><h2><label for="idle">Wait after viewers</label></h2><p>Minutes to stay on after Jellyfin stops.</p></div><div class="stepper"><button type="button" data-for="idle" data-by="-5" aria-label="Less"><svg class="i"><use href="#i-minus"/></svg></button><input type="number" id="idle" min="2" max="120" inputmode="numeric"><button type="button" data-for="idle" data-by="5" aria-label="More"><svg class="i"><use href="#i-plus"/></svg></button></div></div>
+</div>
+<p class="sum" id="sum" role="status">Loading…</p>
+<div class="acts"><button type="button" class="btn" id="undo" disabled>Undo changes</button><button class="btn main" id="save" disabled>Save</button></div>
+</form>
+</main></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], saved = null, V = null, busy = false, tT;
+  $("days").innerHTML = NAMES.map(function (n, i) { return '<button type="button" data-d="' + i + '">' + n + "</button>"; }).join("");
+  function toast(msg, err) {
+    var t = $("toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+    clearTimeout(tT); tT = setTimeout(function () { t.className = "toast" + (err ? " err" : ""); }, 3200);
+  }
+  var num = function (id) { return /^\d+$/.test($(id).value) ? +$(id).value : null; };
+  var mins = function (x) { return x.slice(0, 2) * 60 + +x.slice(3, 5); };
+  function fill(c) {
+    V = JSON.parse(JSON.stringify(c));
+    $("sleep").value = V.sleep; $("wake").value = V.wake; $("warn").value = V.warn_min; $("idle").value = V.idle_min; draw();
+  }
+  function collect() { V.sleep = $("sleep").value.slice(0, 5); V.wake = $("wake").value.slice(0, 5); V.warn_min = num("warn"); V.idle_min = num("idle"); }
+  function problem() {
+    if (!V.sleep || !V.wake) return "Enter both times.";
+    var len = (mins(V.wake) - mins(V.sleep) + 1440) % 1440;
+    if (len < 60 || len > 840) return "The night must be between 1 and 14 hours long.";
+    if (V.enabled && !V.days.length) return "Pick at least one day, or turn night sleep off.";
+    if (V.warn_min === null || V.warn_min > 60) return "The warning must be 0 to 60 minutes.";
+    if (V.idle_min === null || V.idle_min < 2 || V.idle_min > 120) return "The wait must be 2 to 120 minutes.";
+  }
+  function draw() {
+    if (!V) return;
+    $("enabled").setAttribute("aria-checked", V.enabled); $("rest").className = V.enabled ? "" : "off";
+    document.querySelectorAll("[data-d]").forEach(function (b) { b.setAttribute("aria-pressed", V.days.indexOf(+b.dataset.d) >= 0); });
+    var bad = problem(), changed = JSON.stringify(V) !== JSON.stringify(saved), len = bad ? 0 : (mins(V.wake) - mins(V.sleep) + 1440) % 1440;
+    $("sum").className = "sum" + (bad ? " err" : "");
+    $("sum").textContent = bad || (V.enabled ? "Sleeps " + V.sleep + " to " + V.wake + " (" + Math.floor(len / 60) + "h" + (len % 60 ? " " + len % 60 + "m" : "") + "), "
+      + (V.days.length === 7 ? "every night" : V.days.map(function (d) { return NAMES[d]; }).join(", ")) + "." + (mins(V.sleep) < mins(V.wake) && V.days.length < 7 ? " That is after midnight, so Fri means the night from Friday to Saturday." : "")
+      : "The server stays on every night.");
+    $("save").disabled = busy || !!bad || !changed; $("undo").disabled = busy || !changed;
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b || !V) return;
+    if (b.dataset.for) { var i = $(b.dataset.for); i.value = Math.max(+i.min, Math.min(+i.max, (num(i.id) || 0) + +b.dataset.by)); collect(); }
+    else if (b.dataset.d) { var d = +b.dataset.d, k = V.days.indexOf(d); if (k < 0) V.days.push(d); else V.days.splice(k, 1); V.days.sort(); }
+    else if (b.id === "enabled") V.enabled = !V.enabled;
+    else if (b.id === "undo") return fill(saved);
+    else return;
+    draw();
+  });
+  $("form").addEventListener("input", function () { if (V) { collect(); draw(); } });
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault(); if (!V || $("save").disabled) return;
+    busy = true; draw();
+    fetch("api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(V) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "HTTP " + r.status); return d; }); })
+      .then(function (d) {
+        busy = false; var ok = JSON.stringify(pick(d.settings)) === JSON.stringify(V);
+        if (ok) saved = pick(d.settings);
+        draw(); toast(ok ? "Settings saved" : "Saved, but the scheduler hasn't picked it up yet", !ok);
+      })
+      .catch(function (x) { busy = false; draw(); toast(x.message || "Something went wrong", true); });
+  });
+  function pick(s) { return { enabled: s.enabled, sleep: s.sleep, wake: s.wake, days: s.days.slice().sort(), warn_min: s.warn_min, idle_min: s.idle_min }; }
+  function stop(msg) { $("sum").className = "sum err"; $("sum").textContent = msg; }
+  fetch("api/status", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.state === "offline") return stop("The sleep scheduler isn't running, so settings can't be changed.");
+    if (!d.settings) return stop("The sleep scheduler needs one restart before settings work: sudo systemctl restart night-sleep");
+    saved = pick(d.settings); fill(saved);
+  }).catch(function () { stop("Can't reach the server. It may be asleep."); });
+})();
+</script>
+</body>
+</html>

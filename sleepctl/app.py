@@ -6,6 +6,7 @@ writes control.json, which the root scheduler (scripts/night-sleepd.py, systemd
 night-sleep.service) reads every 2 s. status.json is written by the scheduler.
 
 GET  /                -> control page
+GET  /settings        -> settings page (shares the styles and background of index.html)
 GET  /api/status      -> status (also used by the Homepage "Night sleep" card)
 GET  /api/history     -> past sleeps and power cuts (from the scheduler log and the powerwatch CSV)
 POST /api/extend      {"minutes": N}   push tonight's sleep later
@@ -13,6 +14,8 @@ POST /api/sleep       {"minutes": N}   sleep N minutes from now
 POST /api/cancel                       no sleep tonight
 POST /api/resume                       undo cancel
 POST /api/reset                        back to the normal schedule
+POST /api/settings    {"enabled","sleep","wake","days","warn_min","idle_min"}   the permanent schedule
+POST /api/restart                      restart the whole server
 """
 import json, os, re, time
 from datetime import datetime
@@ -21,7 +24,21 @@ from zoneinfo import ZoneInfo
 
 STATE = os.environ.get("STATE_DIR", "/state")
 CONTROL, STATUS = f"{STATE}/control.json", f"{STATE}/status.json"
+SETTINGS, RESTART = f"{STATE}/settings.json", f"{STATE}/restart.json"
 PAGE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html"), "rb").read()
+
+
+def settings_page():
+    """settings.html, with the styles, background and icons taken from index.html."""
+    idx = PAGE.decode()
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.html")) as f:
+        page = f.read()
+    style = idx[idx.index("<style>"):idx.index("</style>") + 8]
+    art = idx[idx.index('<svg class="wave"'):idx.index('<main class="in">')]
+    return page.replace("<!--STYLE-->", style).replace("<!--ART-->", art).encode()
+
+
+SETPAGE = settings_page()
 ICON = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "favicon.svg"), "rb").read()
 TOUCH = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apple-touch-icon.png"), "rb").read()
 
@@ -55,7 +72,7 @@ def status():
         sleeps_in = "scheduler off"
     elif st == "cancelled":
         sleeps_in = "cancelled"
-    elif st == "done":
+    elif st in ("done", "off"):
         sleeps_in = "not tonight"
     elif st == "waiting":
         idle = s.get("recheck_at")      # set once everyone has stopped
@@ -141,6 +158,53 @@ def history():
     return {"now": now, "tz": TZ.key, "bed": read(STATUS).get("base_hm") or "23:00", "first": min(known) if known else now, "sleeps": sleeps, "cuts": sorted(cuts, key=lambda c: c["a"])}
 
 
+def save(path, data):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
+
+
+def need_scheduler():
+    s = read(STATUS)
+    if time.time() - s.get("updated", 0) > 60:
+        raise ValueError("The sleep scheduler isn't running.")
+    if "settings" not in s:
+        raise ValueError("The sleep scheduler needs a restart to get this feature.")
+
+
+def clock(x):
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(x)):
+        raise ValueError("Enter both times as HH:MM.")
+    return int(x[:2]) * 60 + int(x[3:])
+
+
+def save_settings(b):
+    need_scheduler()
+    length = (clock(b.get("wake")) - clock(b.get("sleep"))) % 1440
+    if not 60 <= length <= 14 * 60:
+        raise ValueError("The night must be between 1 and 14 hours long.")
+    days = b.get("days")
+    if not isinstance(days, list) or any(type(d) is not int or not 0 <= d <= 6 for d in days):
+        raise ValueError("Pick valid days.")
+    if type(b.get("enabled")) is not bool:
+        raise ValueError("Say whether night sleep is on.")
+    if b["enabled"] and not days:
+        raise ValueError("Pick at least one day, or turn night sleep off.")
+    warn, idle = b.get("warn_min"), b.get("idle_min")
+    if type(warn) is not int or not 0 <= warn <= 60:
+        raise ValueError("The warning must be 0 to 60 minutes.")
+    if type(idle) is not int or not 2 <= idle <= 120:
+        raise ValueError("The viewer wait must be 2 to 120 minutes.")
+    save(SETTINGS, {"enabled": b["enabled"], "sleep": b["sleep"], "wake": b["wake"],
+                    "days": sorted(set(days)), "warn_min": warn, "idle_min": idle})
+
+
+def restart():
+    need_scheduler()
+    save(RESTART, {"at": time.time()})
+
+
 def change(action, minutes):
     s = read(STATUS)
     night = s.get("night")
@@ -170,10 +234,7 @@ def change(action, minutes):
         c = {"night": night, "skip": False, "extend_min": 0, "sleep_at": None}
     else:
         raise KeyError(action)
-    tmp = CONTROL + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(c, f)
-    os.replace(tmp, CONTROL)
+    save(CONTROL, c)
 
 
 class H(BaseHTTPRequestHandler):
@@ -190,6 +251,8 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             return self.send(200, PAGE, "text/html; charset=utf-8")
+        if self.path.split("?")[0].rstrip("/") == "/settings":
+            return self.send(200, SETPAGE, "text/html; charset=utf-8")
         if self.path in ("/favicon.svg", "/favicon.ico"):
             return self.send(200, ICON, "image/svg+xml")
         if self.path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
@@ -209,7 +272,13 @@ class H(BaseHTTPRequestHandler):
         try:
             n = int(self.headers.get("Content-Length") or 0)
             body = json.loads(self.rfile.read(n) or b"{}") if n else {}
-            change(self.path[5:].split("?")[0], int(body.get("minutes") or 0))
+            action = self.path[5:].split("?")[0]
+            if action in ("settings", "restart"):
+                if not isinstance(body, dict):
+                    raise ValueError("Send JSON.")
+                save_settings(body) if action == "settings" else restart()
+            else:
+                change(action, int(body.get("minutes") or 0))
             # give the scheduler a moment to pick it up, then report the new state
             time.sleep(2.5)
             self.send(200, status())
