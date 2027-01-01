@@ -515,7 +515,7 @@ sudo ./scripts/install-night-sleep.sh
 docker compose up -d
 ```
 
-Open `http://SERVER-IP:8797` to stay up longer, skip tonight, or sleep in a few minutes. **Settings** on that page changes the schedule for every night: sleep and wake time, which days, how early Discord warns you, how long to wait after the last viewer, or no night sleep at all. Saved settings replace `SLEEP_AT` and `WAKE_AT` from `.env` and work right away. **Restart** reboots the whole server, after asking you first.
+Open `http://SERVER-IP:8797` to stay up longer, skip tonight, or sleep in a few minutes. **Settings** on that page changes the schedule for every night: sleep and wake time, which days, how early Discord warns you, how long to wait after the last viewer, or no night sleep at all. Saved settings replace `SLEEP_AT` and `WAKE_AT` from `.env` and work right away. **Restart** restarts only this page and the sleep scheduler, after asking you first. The server and your apps stay on.
 
 The same page shows the past: each day as a 24-hour strip (on, asleep, power cut), power uptime, time lost, and a log you can filter and export. There is a ready-made dashboard card at the bottom of [`homepage/services.yaml`](homepage/services.yaml). From the command line, `touch ~/.night-sleep-skip` skips one night. The page has no login, so keep it on your home network and tailnet.
 
@@ -555,6 +555,14 @@ docker compose build --no-cache --pull spotweb && docker compose up -d
 ![The Spotify Downloader page](docs/spotify-downloader.png)
 
 *(The numbers in these pictures are made up.)*
+
+### Live stats on your own website
+
+[`homelab-stats/`](homelab-stats) is a small service plus a ready Next.js page that shows your server live on your website: CPU, memory, storage, uptime and a card per app. It reads the app list from Homepage's `services.yaml` and only sends out names, descriptions and numbers, never keys or addresses. It does list your container names.
+
+1. In `.env`, set `STATS_TOKEN` (`openssl rand -hex 32`) and add `stats` to `COMPOSE_PROFILES`, then run `docker compose up -d`.
+2. The service listens on `127.0.0.1:8787` only. To let your website reach it, publish that one port over HTTPS, for example with `tailscale funnel --bg 8787`. Every request for stats needs the token.
+3. Copy the folders in `homelab-stats/nextjs` into your Next.js project (it uses Tailwind), and set the two values from `.env.local.example` there. The page is then at `/homelab`.
 
 ### Free Live TV
 
@@ -685,6 +693,7 @@ The media itself is replaceable (it can be re-downloaded). `APPDATA` is your wat
 ├── speedtest/                optional: the Speedtest page
 ├── outages/                  optional: the Internet Outages page, alerts and PDF reports
 ├── spotify/                  optional: the Spotify Downloader page
+├── homelab-stats/            optional: live server stats for your own website
 └── homepage/                 dashboard config, theme and popups
 ```
 
