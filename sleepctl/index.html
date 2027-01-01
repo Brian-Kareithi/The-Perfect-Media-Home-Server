@@ -100,7 +100,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
     <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol></defs></svg>
 <main class="in">
-<header class="head" style="grid-area:head"><a href="#" id="back" aria-label="Back to the dashboard" class="card back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M15 18l-6-6 6-6"/></svg></a><div style="min-width:0"><h1>Uptime</h1><p><span class="state"><span class="pulse"></span><span id="pw">Checking power…</span></span></p></div><div class="hb"><button class="btn" id="restart" title="Restart the server"><svg class="i"><use href="#i-restart"/></svg><span>Restart</span></button><a class="btn" href="settings" title="Settings"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></a></div></header>
+<header class="head" style="grid-area:head"><a href="#" id="back" aria-label="Back to the dashboard" class="card back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M15 18l-6-6 6-6"/></svg></a><div style="min-width:0"><h1>Uptime</h1><p><span class="state"><span class="pulse"></span><span id="pw">Checking power…</span></span></p></div><div class="hb"><button class="btn" id="restart" title="Restart the Uptime service"><svg class="i"><use href="#i-restart"/></svg><span>Restart</span></button><a class="btn" href="settings" title="Settings"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></a></div></header>
 <nav class="tools" style="grid-area:tools" aria-label="Filters"><div class="seg" id="range" aria-label="Period"><span class="thumb"></span><button data-v="7">7 days</button><button data-v="14">14 days</button><button data-v="30">30 days</button><button data-v="all">All</button></div><button class="btn" id="exp">Export</button></nav>
 <div class="left">
 <section class="sec hist"><div class="bar"><h2 class="pill"><span class="dot"></span>Day by day</h2><button class="btn sm" id="picked" hidden></button><div class="key"><span><i style="background:#5DB2F8"></i>On</span><span><i style="background:#5A50CF"></i>Asleep</span><span><i style="background:#E5484D"></i>Power cut</span></div></div>
@@ -219,7 +219,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
       head = "Scheduler not running";
       det = "Nothing will sleep until the night-sleep service runs: sudo ./scripts/install-night-sleep.sh";
     }
-    if (RST) { icon("restart"); tone = "warn"; count = "…"; sub = "restarting"; head = "The server is restarting"; det = "This page comes back by itself. Jellyfin can need another 10 to 15 minutes."; b.textContent = "Restarting"; b.className = "badge waiting soon"; }
+    if (RST) { icon("restart"); tone = "warn"; count = "…"; sub = "restarting"; head = "Uptime is restarting"; det = "Takes about 15 seconds. The server and Jellyfin stay on."; b.textContent = "Restarting"; b.className = "badge waiting soon"; }
     $("resets").textContent = "Resets at " + cfg.wake + "."; $("normal").textContent = "Back to " + cfg.sleep;
     $("now").className = "card now " + tone;
     track(now, st);
@@ -234,8 +234,8 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
   }
 
   function take(d) {
-    if (RST && d.uptime_s < RST.up) { RST = null; toast("The server is back"); }
-    else if (RST && Date.now() - RST.at > 9e5) RST = null;
+    if (RST && d.started > RST.started) { RST = null; toast("Uptime is back"); }
+    else if (RST && Date.now() - RST.at > 6e4) { RST = null; toast("Uptime did not restart", true); }
     d._got = Date.now() / 1000; d._skew = d.now - d._got; S = d; paint(); }
   function load() {
     fetch("api/status", { cache: "no-store" }).then(function (r) { return r.json(); }).then(take)
@@ -243,12 +243,10 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
   }
 
   $("restart").onclick = function () {
-    var w = S ? (S.watching || 0) + (S.paused || 0) : 0;
-    confirmBox("Restart the server?", (w ? (w === 1 ? "Someone has" : w + " people have") + " something open in Jellyfin right now and will be cut off. " : "")
-      + "Everything goes offline for a few minutes, and Jellyfin can need another 10 to 15 minutes.", "Restart", function () {
+    confirmBox("Restart Uptime?", "Only this page and the sleep scheduler restart. The server, Jellyfin and downloads stay on.", "Restart", function () {
       fetch("api/restart", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
-        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error); }); }, function () { /* it can go down before answering */ })
-        .then(function () { RST = { up: S.uptime_s, at: Date.now() }; paint(); })
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error); }); }, function () { /* the page can go down before answering */ })
+        .then(function () { RST = { started: S.started, at: Date.now() }; paint(); var poll = setInterval(function () { if (RST) load(); else clearInterval(poll); }, 2000); })
         .catch(function (e) { toast(e.message || "Something went wrong", true); });
     });
   };

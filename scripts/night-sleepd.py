@@ -19,7 +19,7 @@ Control (written by the sleepctl container, the page on port 8797):
     STATE_DIR/night-sleep/control.json
       {"night": "YYYY-MM-DD", "skip": bool, "extend_min": int, "sleep_at": epoch|null}
 Settings (written by sleepctl): STATE_DIR/night-sleep/settings.json
-Restart request (sleepctl):     STATE_DIR/night-sleep/restart.json  {"at": epoch}
+Restart request (sleepctl):     STATE_DIR/night-sleep/restart-service.json  {"at": epoch}
 Status (read by sleepctl):  STATE_DIR/night-sleep/status.json
 Also honoured: touch ~/.night-sleep-skip  (= cancel tonight)
 
@@ -46,11 +46,12 @@ UID, GID = _st.st_uid, _st.st_gid          # files go to the repo's owner, not r
 HOME = pwd.getpwuid(UID).pw_dir
 SD = f"{STATE_DIR}/night-sleep"
 CONTROL, STATUS = f"{SD}/control.json", f"{SD}/status.json"
-SETTINGS, RESTART, RESTARTED = f"{SD}/settings.json", f"{SD}/restart.json", f"{SD}/restarted.json"
+SETTINGS, RESTART, RESTARTED = f"{SD}/settings.json", f"{SD}/restart-service.json", f"{SD}/restarted.json"
 SKIPFILE = f"{HOME}/.night-sleep-skip"
 LOG = f"{STATE_DIR}/night-sleep.log"
 MARK = f"{STATE_DIR}/power/asleep.json"    # tells powerwatch we are asleep
 IFACE = ENV.get("NET_IFACE")
+STARTED = time.time()
 
 
 def now():
@@ -214,18 +215,10 @@ def do_sleep(wake_ts, night):
 
 
 def do_restart(was_done):
-    """Reboot, asked for on the Night sleep page."""
-    log("restart requested")
-    notify("[restart] Server is restarting (asked for on the Night sleep page). Back in a few minutes.", 3)
+    """Restart this scheduler only (never the server): exit, and systemd starts it again in 10 s."""
+    log("service restart requested")
     write_json(RESTARTED, {"at": time.time(), "done": was_done})
-    subprocess.run(["sync"])
-    r = subprocess.run(["systemctl", "reboot"], capture_output=True, text=True)
-    if r.returncode:
-        os.remove(RESTARTED)
-        log(f"restart failed: {r.stderr.strip()}")
-        notify("[warn] Restart failed. Server stays on.")
-        return
-    time.sleep(600)                 # systemd stops us on the way down
+    raise SystemExit(0)
 
 
 def main():
@@ -238,10 +231,10 @@ def main():
     t0 = now()
     plan = Plan(load_settings())
     n0 = plan.night(t0)
-    asked = read_json(RESTARTED)    # we rebooted because the Night sleep page asked for it
+    asked = read_json(RESTARTED)    # this service restarted because the page asked for it
     if asked:
         os.remove(RESTARTED)
-    asked = asked if time.time() - asked.get("at", 0) < 3600 else {}
+    asked = asked if time.time() - asked.get("at", 0) < 300 else {}
     if plan.on(n0) and plan.bed(n0) - timedelta(seconds=max(plan.warn_s, 600)) <= t0 < plan.cutoff(n0):
         booted_at_night = n0
         uptime = float(open("/proc/uptime").read().split()[0])
@@ -362,7 +355,7 @@ def main():
         left = (target - t).total_seconds()
         if 0 < left <= plan.warn_s and warned_for != target:
             warned_for = target
-            if booted_at_night == night and time.time() - boot_t < 60:
+            if booted_at_night == night and not asked and time.time() - boot_t < 60:
                 pass                            # the "came on during the night" notice already said it
             else:
                 notify(f"[moon] Server going to sleep in {max(1, round(left / 60))} minutes "
@@ -410,6 +403,7 @@ def write_status(state, target, wake_ts, ctl, viewers, recheck, night, plan):
         "settings": plan.cfg,
         "recheck_at": recheck,                  # waiting: sleeps at this time unless someone presses play
         "updated": time.time(),
+        "started": STARTED,                     # when this scheduler started (the page's Restart button watches it)
         "sleep_hm": hm(target.timestamp()) if target else None,
         "wake_hm": hm(wake_ts),
         "base_hm": plan.cfg["sleep"],

@@ -15,16 +15,16 @@ POST /api/cancel                       no sleep tonight
 POST /api/resume                       undo cancel
 POST /api/reset                        back to the normal schedule
 POST /api/settings    {"enabled","sleep","wake","days","warn_min","idle_min"}   the permanent schedule
-POST /api/restart                      restart the whole server
+POST /api/restart                      restart the Uptime service (this page + the scheduler), never the server
 """
-import json, os, re, time
+import json, os, re, threading, time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
 STATE = os.environ.get("STATE_DIR", "/state")
 CONTROL, STATUS = f"{STATE}/control.json", f"{STATE}/status.json"
-SETTINGS, RESTART = f"{STATE}/settings.json", f"{STATE}/restart.json"
+SETTINGS, RESTART = f"{STATE}/settings.json", f"{STATE}/restart-service.json"
 PAGE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html"), "rb").read()
 
 
@@ -202,7 +202,11 @@ def save_settings(b):
 
 def restart():
     need_scheduler()
+    if "started" not in read(STATUS):
+        raise ValueError("Run this once first: sudo systemctl restart night-sleep")
     save(RESTART, {"at": time.time()})
+    # this page too: the container's restart policy starts it again
+    threading.Timer(4, os._exit, (0,)).start()
 
 
 def change(action, minutes):
