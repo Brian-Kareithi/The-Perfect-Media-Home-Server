@@ -45,6 +45,26 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:500;col
 @media(max-width:1000px){.up,.fx{position:static}.ft{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;padding-bottom:24px}.low{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.ti{width:100%}.seg{width:100%}.seg button{flex:1;padding:0 2px;font-size:13.5px}.step{width:100%;justify-content:space-between}table{font-size:14px}.hide-s{display:none}.fx dt,.fx small{text-align:left}.chips{gap:0 18px}}
 @media(min-width:2000px) and (min-height:1000px){body{font-size:20px}.in{max-width:1720px}th,.ticks,.hop small,.foot,#lossSub{font-size:17px}.step input{width:190px;font-size:20px}}
+/* two complete pages, each exactly one screen: the chart, then the tables. Long lists scroll in their own box */
+html{scroll-snap-type:y mandatory;scrollbar-width:none}
+.sky,main{height:100vh;height:100svh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+.sky>.in,main.in{display:flex;flex-direction:column}.sky>.in{height:100%}header,.chips,#banner,.hd,.exp,.foot,.ft,.say,#lossSub{flex:none}
+#fan{flex:1 1 0;height:0;min-height:0}
+.down{flex:none;align-self:center;display:grid;place-items:center;width:52px;height:44px;margin-bottom:8px;color:var(--navy)}.down:hover{background:#ffffff59;border-radius:10px}
+.low{flex:1;min-height:0;padding-block:28px 12px;grid-template-rows:minmax(0,1fr)}.low>section{display:flex;flex-direction:column;min-height:0}
+#table,#alerts,#loss,#test:not(:empty){flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#9fb3cf transparent}#table thead th{position:sticky;top:0;background:#fff;z-index:1}
+#loss{display:flex;flex-direction:column}#loss .hop{flex:1 0 auto;max-height:230px;grid-template-rows:auto minmax(38px,1fr) auto}#loss .bs{height:auto}#loss .hop>i{grid-row:1}
+#test:not(:empty){flex:0 1 auto}#test:not(:empty)+#loss{display:none}.foot{padding-block:0 14px}
+@media(min-width:1001px) and (min-height:761px){#table table:has(tbody tr:nth-child(6)){height:88%}}
+@media(min-width:1600px){body{font-size:18px}.in{max-width:1560px}h1{font-size:46px}h2{font-size:28px}.seg button,.step input,.step button,.btn{min-height:50px}.step input{font-size:18px;width:160px;height:50px}.up b{font-size:112px}.fx dd{font-size:25px}.chips b{font-size:23px}th,.hop small,.ticks,.foot,#lossSub,.fx small{font-size:16px}.hop b{font-size:21px}.hop strong{font-size:31px}th,td{padding-block:14px}}
+@media(min-width:2200px) and (min-height:1200px){body{font-size:23px}.in{max-width:2140px}h1{font-size:60px}h2{font-size:36px}.back{width:62px;height:62px}.seg button,.step input,.step button,.btn{min-height:62px}.seg button{padding:0 20px}.step input{font-size:23px;width:220px;height:62px}.up b{font-size:150px}.fx dd{font-size:33px}.chips b{font-size:30px}th,.hop small,.ticks,.foot,#lossSub,.fx small{font-size:20px}.hop b{font-size:27px}.hop strong{font-size:40px}#loss .hop{max-height:330px}th,td{padding-block:19px}}
+@media(max-height:760px){header{padding-top:12px}.chips{margin-top:4px}.up b{font-size:clamp(44px,5vw,64px)}.up,.fx{bottom:14px}.down{margin-bottom:0;height:34px}.low{padding-block:16px 6px}th,td{padding-block:8px}.foot,#lossSub{display:none}.say{margin-bottom:12px}.hop{padding-bottom:12px}#loss .hop{grid-template-rows:auto minmax(22px,1fr) auto}}
+@media(max-width:1000px){.ft{padding-bottom:0}.low{grid-template-rows:minmax(0,1fr) auto;gap:16px;padding-block:16px 8px}.hd{margin-bottom:8px}#loss{flex:0 1 auto;max-height:56svh}#loss .hop{flex:none;grid-template-rows:auto 34px auto}.hop{padding-bottom:14px}.foot{display:none}}
+@media(max-width:600px){header{padding-top:12px;gap:10px}.chips{margin-top:8px;font-size:14px;gap:0 16px}.chips button{min-height:36px}.chips b{font-size:17px}.up b{font-size:clamp(46px,15vw,62px)}.ft{flex-wrap:nowrap;gap:12px}.fx{gap:0 10px;font-size:14px}.fx dd{font-size:17px}.fx small{display:none}.hd{gap:8px;min-height:44px}h2{font-size:21px}.say{font-size:14px;margin-bottom:10px}#lossSub,.ticks{display:none}#loss .hop{grid-template-rows:auto 24px}.bs{margin-top:4px}.hop{padding-bottom:10px}.hop b{font-size:16px}.hop strong{font-size:21px}.hop strong small{margin-top:1px}.hop small{font-size:13px}th,td{padding-block:9px}.exp{margin-top:2px}}
+@media(max-width:600px) and (max-height:700px){.chips{display:none}.hop .bs{display:none}#loss .hop{grid-template-rows:auto}.down{height:30px}.up b{font-size:46px}h1{font-size:25px}}
+/* low and wide: a phone on its side, or a zoomed-in window */
+@media(max-height:520px) and (min-width:560px){header{flex-wrap:nowrap;gap:10px}.ti p,.chips{display:none}.seg,.step{width:auto}.seg button{padding:0 8px;font-size:13px}.step input{width:auto;font-size:14px}.step button{width:34px}h1{font-size:20px}.back{width:44px;height:44px}.up,.fx{position:absolute;bottom:8px}.fx{font-size:13px;gap:0 10px}.fx dd{font-size:16px}.up b{font-size:44px}.fx small{display:none}.down{height:28px}
+.low{grid-template:minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr);gap:24px}.hd{flex-wrap:nowrap}#loss{flex:1 1 0;max-height:none}#loss .hop{grid-template-rows:auto}.hop .bs,.hop .ticks{display:none}.hd .seg button{padding:0 7px}}
 </style>
 </head>
 <body>
@@ -54,7 +74,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:500;col
 <div id="banner" aria-live="polite" hidden></div>
 <div class="chips" id="ratings" role="group" aria-label="Filter by day rating"></div>
 <svg id="fan" role="group" aria-label="One arc per day, from midnight on the left to midnight on the right. Red marks are outages."></svg>
-<div class="ft"><div class="up"><span id="tUpS"></span><b id="tUp">–</b></div><dl class="fx" id="fx"></dl></div></div></section>
+<div class="ft"><div class="up"><span id="tUpS"></span><b id="tUp">–</b></div><dl class="fx" id="fx"></dl></div><button class="down" id="down" aria-label="Go to the tables and packet loss"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button></div></section>
 <main class="in"><div class="low"><section><div class="hd"><div class="seg" id="tab" role="group" aria-label="Log"><button data-v="days">By day</button><button data-v="outages">Outages</button><button data-v="alerts">Alerts<span id="alertCount"></span></button></div><div class="seg" id="dur" role="group" aria-label="Outage length"><button data-v="0">All</button><button data-v="60">1 min+</button><button data-v="300">5 min+</button></div></div>
 <div id="table"><p class="empty">Loading…</p></div><div id="alerts" hidden></div><div class="exp"><button class="link" id="exp">Export this view</button><a class="link" href="/download">Export everything</a></div></section>
 <section><div class="hd"><h2>Packet loss</h2><button class="btn" id="testBtn">Test now</button></div><div id="test" aria-live="polite"></div><div id="loss"><p class="empty">Loading…</p></div></section></div>
@@ -134,7 +154,7 @@ const MOST=60;
 function fan(range){
   const a=D.allDays,s=$('fan'),sel=single()?range[0]:null;let list=range.slice(-MOST);
   if(sel){const i=a.indexOf(sel),from=Math.max(0,Math.min(i-3,a.length-7));list=a.slice(from,from+7)}
-  const sm=s.clientWidth<640,W=sm?560:1000,H=sm?330:540,cx=W/2,cy=H-(sm?26:44),R=sm?258:440,r0=sm?84:150,n=list.length,
+  const sm=Math.min(s.clientWidth/1000,s.clientHeight/540)<.62,W=sm?560:1000,H=sm?330:540,cx=W/2,cy=H-(sm?26:44),R=sm?258:440,r0=sm?84:150,n=list.length,
     step=Math.min((R-r0)/Math.max(1,n-1),sm?30:50),th=Math.max(2,step*.72),fs=sm?16:17;
   const A=f=>(210+f*120)*Math.PI/180,P=(f,r)=>`${(cx+Math.cos(A(f))*r).toFixed(1)} ${(cy+Math.sin(A(f))*r).toFixed(1)}`,
     arc=(x,y,r)=>`M${P(x,r)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${P(y,r)}`;
@@ -282,6 +302,7 @@ function showTip(e){
 }
 document.addEventListener('pointermove',showTip);document.addEventListener('focusin',showTip);
 addEventListener('scroll',()=>tip.classList.remove('show'),true);
+$('down').onclick=()=>document.querySelector('main').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 addEventListener('resize',render);document.fonts?.ready.then(render);
 
 function tick(){
