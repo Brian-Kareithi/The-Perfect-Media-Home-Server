@@ -2,7 +2,7 @@
 # OPTIONAL. Installs night sleep (see night-sleepd.py). Run once:
 #     sudo ./scripts/install-night-sleep.sh
 # Times come from .env: TZ, SLEEP_AT (default 23:00), WAKE_AT (default 07:30).
-# Run it again after changing them. Replaces the older timer-based version.
+# These are starting values: the Settings on the page (port 8797) replace them. Replaces the older timer-based version.
 # Undo:  sudo systemctl disable --now night-sleep.service
 set -eu
 [[ $EUID == 0 ]] || { echo "run with sudo"; exit 1; }
