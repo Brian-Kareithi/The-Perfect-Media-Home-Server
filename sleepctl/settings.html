@@ -2,51 +2,55 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Settings · Uptime</title>
-<meta name="theme-color" content="#F3F6FF">
+<meta name="theme-color" content="#2998f5">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300..800&display=swap" rel="stylesheet">
-<!--STYLE-->
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&display=swap" rel="stylesheet">
 <style>
-.pg{height:auto;overflow:visible}
-.in.st{display:flex;flex-direction:column;height:auto;max-width:800px;padding-bottom:40px}
-.set{padding:4px var(--pad)}
-.ln{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;padding:17px 0;border-bottom:1px solid var(--line)}.ln:last-child{border-bottom:0}
-.ln h2{margin:0;font-size:1.06em;font-weight:700}.ln p{margin:2px 0 0;color:var(--soft);font-size:.94em}.ln>div:first-child{min-width:0}
-.tm{min-height:44px;width:136px;padding:0 12px;border:0;border-radius:99px;text-align:center;background:rgba(255,255,255,.78);box-shadow:var(--e),var(--f);font-weight:600;font-size:max(16px,1em)}
-.ln .stepper{flex:none;width:150px}.ln .stepper input{font-size:max(16px,1em)}
-.sw{position:relative;flex:none;width:54px;height:32px;border:0;border-radius:99px;background:#B4C3DB;transition:background .2s}.sw::before{content:"";position:absolute;inset:-6px}.sw i{position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(20,38,74,.3);transition:transform .2s}.sw[aria-checked=true]{background:#1569C2}.sw[aria-checked=true] i{transform:translateX(22px)}
-.days{display:flex;gap:6px}.days button{width:44px;height:44px;padding:0;border:0;border-radius:50%;font-weight:600;font-size:.9em;color:var(--soft);background:rgba(255,255,255,.78);box-shadow:var(--e),var(--f)}.days button[aria-pressed=true]{background:linear-gradient(180deg,#2079D6,#1361B6);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 14px -8px rgba(21,105,194,.8)}
-.off{opacity:.5}.sum{margin:0;padding:0 4px;color:var(--soft)}.sum b{color:#14264A}.sum.err,.sum.err b{color:#A32A33}
-#rest{border-bottom:1px solid var(--line)}
-.acts{display:flex;justify-content:flex-end;gap:10px}
-@media (max-width:639px){.ln.w{flex-direction:column;align-items:stretch}.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.days button{width:auto;border-radius:99px}.acts .btn{flex:1}}
+:root{--b:#2998f5;--c:#55c8e8;--ink:#0a2450;--night:#1a2560;--soft:#44597f;--red:#c9242f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);color-scheme:light;font:500 16px/1.4 Nunito,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.in{width:100%;max-width:1240px;margin:0 auto;padding-inline:clamp(16px,3vw,36px)}
+h1{margin:0;font-size:32px;font-weight:900;line-height:1.05;letter-spacing:-.02em}h2{margin:0;font-weight:900;letter-spacing:-.01em}
+.back{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fff;color:var(--ink)}.back:hover,.w:hover{background:#dff1ff}
+.w{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:99px;background:#fff;color:var(--ink);font-weight:800;text-decoration:none;white-space:nowrap}
+.go{min-height:46px;padding:0 20px;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;white-space:nowrap}.go:hover:not(:disabled){background:#16397a}
+.st{flex:1;display:flex;align-items:center;border:2px solid #a9d3ee;border-radius:14px;background:#fff}.st button{width:44px;height:42px;font-size:22px;font-weight:800;flex:none}.st input{width:100%;border:0;background:none;text-align:center;font-weight:800;font-size:16px;height:42px;appearance:textfield}.st input::-webkit-inner-spin-button{display:none}.st span{flex:none;color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;padding:13px 22px;border-radius:99px;font-weight:700;z-index:9;border:2px solid #fff;visibility:hidden}.toast.show{visibility:visible}.toast.err{background:var(--red)}
+body{background:linear-gradient(160deg,var(--b),var(--c)) fixed;min-height:100vh;min-height:100svh;display:grid;align-content:center}
+.in{max-width:860px;padding-block:clamp(12px,3vh,36px)}header{display:flex;align-items:center;gap:14px}header p{margin:2px 0 0;font-weight:700}
+.set{background:#fff;border-radius:22px;padding:4px clamp(16px,4vw,34px) 18px;margin-top:clamp(12px,2.4vh,22px)}
+.ln{display:flex;justify-content:space-between;align-items:center;gap:8px 20px;padding:clamp(8px,1.7vh,18px) 0;border-bottom:1px solid #d3e6f5}.ln h2{font-size:18px;font-weight:800}.ln p{margin:0;color:var(--soft)}.ln .st{flex:0 0 184px}
+.tm{flex:none;min-height:46px;padding:0 12px;border:2px solid #a9d3ee;border-radius:14px;font-size:17px;font-weight:800;background:#fff}
+.sw{flex:none;width:64px;height:38px;border-radius:99px;background:#7f99b8;position:relative}.sw::after{content:"";position:absolute;left:5px;top:5px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .2s}.sw[aria-checked=true]{background:var(--b)}.sw[aria-checked=true]::after{transform:translateX(26px)}
+.days{display:flex;gap:6px}.days button{width:46px;height:46px;border-radius:50%;background:#d9f0fd;font-weight:800;font-size:14px}.days [aria-pressed=true]{background:var(--ink);color:#fff}.off{opacity:.5}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:clamp(10px,2vh,20px)}.sum{margin:0 auto 0 0;font-weight:700;flex:1 1 260px}.sum.err{color:var(--red)}.acts .w{background:#d9f0fd;min-height:46px;border-radius:14px}
+@media(max-width:600px){.ln.w2{flex-direction:column;align-items:stretch}.days{display:grid;grid-template-columns:repeat(7,1fr)}.days button{width:auto;height:44px;border-radius:12px;font-size:13px}.ln p{font-size:14px;line-height:1.25}.ln h2{font-size:17px}.ln .st{flex-basis:150px}.acts button{flex:1}.sum{flex-basis:100%}}
+@media(max-width:600px) and (max-height:760px){.in{padding-block:10px}h1{font-size:26px}.set{margin-top:10px;padding-bottom:12px}.ln{padding:6px 0}#rest .ln p{display:none}.acts{padding-top:8px;gap:8px}}
+@media(min-width:2000px) and (min-height:1000px){body{font-size:20px}.in{max-width:1100px}h1{font-size:42px}.ln h2{font-size:24px}.tm,.st input{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="pg">
-<!--ART-->
-<main class="in st">
-<header class="head"><a href="./" aria-label="Back to Uptime" class="card back"><svg class="i"><use href="#i-left"/></svg></a><div style="min-width:0"><h1>Settings</h1><p>Night sleep, for every night</p></div></header>
-<form id="form" class="sec" novalidate>
-<div class="card set">
-  <div class="ln"><div><h2 id="l-en">Night sleep</h2><p>Let the server sleep by itself at night.</p></div><button type="button" class="sw" id="enabled" role="switch" aria-checked="true" aria-labelledby="l-en"><i></i></button></div>
-  <div id="rest">
-  <div class="ln"><div><h2><label for="sleep">Sleep time</label></h2><p>When the server goes to sleep.</p></div><input class="tm" type="time" id="sleep" required></div>
-  <div class="ln"><div><h2><label for="wake">Wake time</label></h2><p>When it turns itself back on.</p></div><input class="tm" type="time" id="wake" required></div>
-  <div class="ln w"><div><h2>Sleep days</h2><p>The evenings it sleeps on.</p></div><div class="days" id="days" role="group" aria-label="Sleep days"></div></div>
-  </div>
-  <div class="ln"><div><h2><label for="warn">Discord warning</label></h2><p>Minutes before sleep. 0 means no warning.</p></div><div class="stepper"><button type="button" data-for="warn" data-by="-5" aria-label="Less"><svg class="i"><use href="#i-minus"/></svg></button><input type="number" id="warn" min="0" max="60" inputmode="numeric"><button type="button" data-for="warn" data-by="5" aria-label="More"><svg class="i"><use href="#i-plus"/></svg></button></div></div>
-  <div class="ln"><div><h2><label for="idle">Wait after viewers</label></h2><p>Minutes to stay on after Jellyfin stops.</p></div><div class="stepper"><button type="button" data-for="idle" data-by="-5" aria-label="Less"><svg class="i"><use href="#i-minus"/></svg></button><input type="number" id="idle" min="2" max="120" inputmode="numeric"><button type="button" data-for="idle" data-by="5" aria-label="More"><svg class="i"><use href="#i-plus"/></svg></button></div></div>
+<main class="in">
+<header><a class="back" href="./" aria-label="Back to Uptime"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a><div><h1>Settings</h1><p>Night sleep, for every night</p></div></header>
+<form id="form" class="set" novalidate>
+<div class="ln"><div><h2 id="l-en">Night sleep</h2><p>Let the server sleep by itself at night.</p></div><button type="button" class="sw" id="enabled" role="switch" aria-checked="true" aria-labelledby="l-en"></button></div>
+<div id="rest">
+<div class="ln"><div><h2><label for="sleep">Sleep time</label></h2><p>When the server goes to sleep.</p></div><input class="tm" type="time" id="sleep" required></div>
+<div class="ln"><div><h2><label for="wake">Wake time</label></h2><p>When it turns itself back on.</p></div><input class="tm" type="time" id="wake" required></div>
+<div class="ln w2"><div><h2>Sleep days</h2><p>The evenings it sleeps on.</p></div><div class="days" id="days" role="group" aria-label="Sleep days"></div></div>
 </div>
-<p class="sum" id="sum" role="status">Loading…</p>
-<div class="acts"><button type="button" class="btn" id="undo" disabled>Undo changes</button><button class="btn main" id="save" disabled>Save</button></div>
-</form>
-</main></div>
+<div class="ln"><div><h2><label for="warn">Discord warning</label></h2><p>Minutes before sleep. 0 means no warning.</p></div><div class="st"><button type="button" data-for="warn" data-by="-5" aria-label="Less">−</button><input type="number" id="warn" min="0" max="60" inputmode="numeric"><span>min</span><button type="button" data-for="warn" data-by="5" aria-label="More">+</button></div></div>
+<div class="ln"><div><h2><label for="idle">Wait after viewers</label></h2><p>Minutes to stay on after Jellyfin stops.</p></div><div class="st"><button type="button" data-for="idle" data-by="-5" aria-label="Less">−</button><input type="number" id="idle" min="2" max="120" inputmode="numeric"><span>min</span><button type="button" data-for="idle" data-by="5" aria-label="More">+</button></div></div>
+<div class="acts"><p class="sum" id="sum" role="status">Loading…</p><button type="button" class="w" id="undo" disabled>Undo changes</button><button class="go" id="save" disabled>Save</button></div>
+</form></main>
 <div class="toast" id="toast" role="status"></div>
 <script>
 (function () {

@@ -79,9 +79,28 @@ def save():
 
 
 def public(j, full=False):
-    d = {k: v for k, v in j.items() if k != "log"}
+    d = {k: v for k, v in j.items() if k not in ("log", "tracks")}
     d["log"] = list(j["log"]) if full else []
+    if full:        # only for the open download: a long playlist is a lot to send every 2 seconds
+        d["tracks"] = [dict(t) for t in j.get("tracks", [])]
     return d
+
+
+def track_state(job, line):
+    """Follow one song through spotDL's output: "Artist - Title: Converting",
+    'Downloaded "Artist - Title": https://…', "Skipping Artist - Title (file already exists)"."""
+    m = re.match(r'Downloaded "(.+)": ', line)
+    state = "new"
+    if not m:
+        m, state = re.match(r"Skipping (.+) \(file already exists\)", line), "had"
+    if not m:
+        m, state = re.match(r"(.+): (?:Searching|Getting|Downloading|Converting|Embedding)", line), "now"
+    if not m:
+        return
+    for t in job.get("tracks", []):
+        if f"{t['artist']} - {t['name']}" == m.group(1) and t["state"] in ("wait", "now"):
+            t["state"] = state
+            return
 
 
 # ---------------------------------------------------------- plain-English errors
@@ -258,6 +277,7 @@ def run(job, args, phase):
             if m:
                 errors.append((m.group(1), m.group(2)))
             if phase == "download":
+                track_state(job, line.strip())
                 if low.startswith("downloaded"):
                     job["done"] += 1
                 elif low.startswith("skipping") and "already exists" in low:
@@ -273,6 +293,9 @@ def run(job, args, phase):
 def finish(job, status, error=None):
     with lock:
         job.update(status=status, finished=time.time())
+        for t in job.get("tracks", []):
+            if t["state"] == "now":         # cut off halfway
+                t["state"] = "wait"
         if error:
             job["error"] = error
             job["log"].append(("Stopped: " if status == "error" else "") + error)
@@ -420,7 +443,7 @@ def jellyfin_scan():
 def process(job):
     with lock:
         job.update(status="running", started=time.time(), done=0, skipped=0, failed=0,
-                   failures=[], warnings=[], error=None, stop=None)
+                   failures=[], warnings=[], error=None, stop=None, tracks=[])
         job["log"].append("Checking the link with Spotify…")
 
     free = shutil.disk_usage(MUSIC).free
@@ -452,6 +475,8 @@ def process(job):
         job["name"] = first.get("list_name") or (
             first.get("album_name") if job["kind"] == "album" else first.get("name")) or job["name"]
         job["cover"] = first.get("cover_url")
+        job["tracks"] = [{"name": d.get("name") or "?", "artist": d.get("artist") or "?",
+                          "sec": int(d.get("duration") or 0), "state": "wait"} for d in songs]
         job["log"].append(f"{len(songs)} songs in \"{job['name']}\". Downloading…")
 
     # 2. skip songs the library already has (under any name / format)
@@ -463,6 +488,10 @@ def process(job):
             job["log"].append(f"Couldn't check the library for duplicates ({e}); downloading everything.")
     if have:
         with lock:
+            job["skipped"] = len(have)
+            for d, t in zip(songs, job["tracks"]):
+                if d["url"] in have:
+                    t["state"] = "had"
             job["log"].append(f"{len(have)} song{'s are' if len(have) != 1 else ' is'} already in your "
                               "library, so they won't be downloaded again.")
     todo = [d for d in songs if d["url"] not in have]
@@ -498,14 +527,18 @@ def process(job):
                     reason = youtube_reason(yt.group(1))
                 reasons[url.strip()] = reason
     present, failures = {}, []
-    for d in songs:
+    for d, t in zip(songs, job["tracks"]):
         try:
             p = have.get(d["url"]) or expected_path(d)
         except Exception:
             p = None
         if p and p.exists():
             present[d["url"]] = p
+            with lock:
+                t["state"] = "new" if t["state"] == "new" else "had"
         else:
+            with lock:
+                t["state"] = "failed"
             failures.append({"song": f"{d.get('artist', '?')} - {d.get('name', '?')}",
                              "reason": reasons.get(d["url"]) or (
                                  explain(*errs[-1]) if rc != 0 and errs else
@@ -612,7 +645,7 @@ def create(body: NewJob):
                "name": prev["name"] if prev else f"{kind.title()} {key[:8]}…",
                "cover": prev.get("cover") if prev else None,
                "status": "queued", "created": time.time(), "total": 0, "done": 0,
-               "skipped": 0, "failed": 0, "failures": [], "warnings": [], "error": None,
+               "skipped": 0, "failed": 0, "failures": [], "warnings": [], "error": None, "tracks": [],
                "log": deque(maxlen=400)}
         jobs[job["id"]] = job
         queue.append(job["id"])

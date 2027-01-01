@@ -2,10 +2,10 @@
 
 <h1><img src="docs/hero.webp" alt="The Perfect Media Home Server. Ask for a movie. It just appears in Jellyfin." width="100%"></h1>
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-1569C2?style=flat-square)](LICENSE)
-![Self-hosted](https://img.shields.io/badge/self--hosted-yes-13B88C?style=flat-square)
-![Docker Compose](https://img.shields.io/badge/docker-compose-2998F5?style=flat-square&logo=docker&logoColor=white)
-![Platform: Linux](https://img.shields.io/badge/platform-linux-7C83F2?style=flat-square&logo=linux&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0B6FA4?style=flat-square)](LICENSE)
+![Self-hosted](https://img.shields.io/badge/self--hosted-yes-7A3CAE?style=flat-square)
+![Docker Compose](https://img.shields.io/badge/docker-compose-0B6FA4?style=flat-square&logo=docker&logoColor=white)
+![Platform: Linux](https://img.shields.io/badge/platform-linux-7A3CAE?style=flat-square&logo=linux&logoColor=white)
 
 **[What it does](#what-it-does)** &nbsp;&nbsp;|&nbsp;&nbsp; **[The pages](#the-pages)** &nbsp;&nbsp;|&nbsp;&nbsp; **[Setup guide](#contents)** &nbsp;&nbsp;|&nbsp;&nbsp; **[Troubleshooting](#13-lessons-learned--troubleshooting)**
 
@@ -19,63 +19,77 @@ A hands-off home media server. Someone asks for a movie or a show, and a few min
 
 What makes it "perfect" is not the apps (everyone uses the same ones) but the **glue around them**.
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
 <h2 align="center" id="what-it-does">What it does</h2>
+<p align="center"><em>Four films, all running at the same time.</em></p>
 
-| It fixes itself | |
-|:--|:--|
-| **Self-healing downloads** | A stalled or failed download is swapped for a different release, automatically. |
-| **Self-fixing imports** | Wrong episode, fake file, already-have-it: fixed automatically. What can't be fixed still gets a Discord message that says *exactly* what's wrong. |
-| **Fake-release blocking** | Malware posing as an episode, and "releases" of things that aren't out yet, are removed and blocklisted. |
-| **Auto-sorting** | Shows sort themselves into Anime / Cartoons / TV. No manual moving, ever. |
-| **Auto-cleanup** | Requests that are already fully available close themselves out. |
+<table>
+<tr>
+<td width="50%" valign="top">
 
-| It survives trouble | |
-|:--|:--|
-| **Disk-loss protection** | A missing disk halts downloads instead of wrecking the library, and the pool recovers itself the moment the disk reappears. |
-| **Fast boot** | Jellyfin comes up first after a power cut. Everything else follows behind it, in waves. |
-| **Power-cut alert** | "Power is back", with how long it was out. It knows a power cut from a normal restart. |
+<img src="docs/poster-fixes.webp" alt="It fixes itself. Broken downloads get swapped." width="100%">
 
-| It keeps you informed | |
-|:--|:--|
-| **Daily health report** | One message every morning: all good, or exactly what is wrong. Silence means the server itself is down. |
-| **Task manager on the dashboard** | Click the CPU or RAM number to see which apps are using it, live. |
+- **Self-healing downloads.** A stalled or failed download is swapped for a different release, automatically.
+- **Self-fixing imports.** Wrong episode, fake file, already-have-it: fixed automatically. What can't be fixed still gets a Discord message that says *exactly* what's wrong.
+- **Fake-release blocking.** Malware posing as an episode, and "releases" of things that aren't out yet, are removed and blocklisted.
+- **Auto-sorting.** Shows sort themselves into Anime, Cartoons and TV. No manual moving, ever.
+- **Auto-cleanup.** Requests that are already fully available close themselves out.
 
-| Extras, if you want them | |
-|:--|:--|
-| **Night mode** | The server sleeps at night and wakes itself up in the morning. A web page lets you stay up longer or skip a night, and charts every sleep and power cut. |
-| **Internet outage log** | Records every drop, sends an alert when the connection is back, and makes a PDF per day to show your provider. |
-| **Speed test, Spotify Downloader, free Live TV** | Extra pages in the same style, each switched on with one word in `.env`. |
-| **Terminal on your phone** | A shell (or Claude Code) in the browser, reachable only over your private Tailscale network. |
+</td>
+<td width="50%" valign="top">
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
+<img src="docs/poster-survives.webp" alt="It survives trouble. Power cuts, dead disks, restarts." width="100%">
+
+- **Disk-loss protection.** A missing disk halts downloads instead of wrecking the library, and the pool recovers itself the moment the disk reappears.
+- **Fast boot.** Jellyfin comes up first after a power cut. Everything else follows behind it, in waves.
+- **Power-cut alert.** "Power is back", with how long it was out. It knows a power cut from a normal restart.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<img src="docs/poster-informed.webp" alt="It keeps you informed. One message each morning." width="100%">
+
+- **Daily health report.** One message every morning: all good, or exactly what is wrong. Silence means the server itself is down.
+- **Task manager on the dashboard.** Click the CPU or RAM number to see which apps are using it, live.
+
+</td>
+<td width="50%" valign="top">
+
+<img src="docs/poster-extras.webp" alt="Optional extras. Sleep, speed, music, live TV." width="100%">
+
+- **Night mode.** The server sleeps at night and wakes itself up in the morning. A web page lets you stay up longer or skip a night, and charts every sleep and power cut.
+- **Internet outage log.** Records every drop, sends an alert when the connection is back, and makes a PDF per day to show your provider.
+- **Speed test, Spotify Downloader, free Live TV.** Each switched on with a line or two in `.env`.
+- **Terminal on your phone.** A shell (or Claude Code) in the browser, reachable only over your private Tailscale network.
+
+</td>
+</tr>
+</table>
 
 <h2 align="center" id="the-pages">The pages</h2>
-<p align="center"><em>Clear glass over soft blue light, on a PC or a phone.</em></p>
+<p align="center"><em>Each one is designed around the thing it does, on a PC or a phone.</em></p>
 
 <p align="center"><img src="docs/dashboard.webp" alt="The Homepage dashboard: a card with live numbers for every app" width="100%"></p>
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="#night-sleep"><img src="docs/night-sleep.webp" alt="The Uptime page with tonight's sleep time and a strip for each day"></a><br><strong>Night sleep and uptime</strong><br>When it sleeps tonight, and every power cut so far.</td>
-<td width="50%" valign="top"><a href="#speedtest-internet-outages-and-spotify-downloader"><img src="docs/speedtest.webp" alt="The Speedtest page with its dial and past results"></a><br><strong>Speedtest</strong><br>The line itself, without your Wi-Fi in the way.</td>
+<td width="50%" valign="top"><a href="#night-sleep"><img src="docs/night-sleep.webp" alt="The Uptime page: a sky from morning to night, with the sun at the time now and the moon at bedtime"></a><br><strong>Night sleep and uptime</strong><br>The day as a sky. Drag the moon to change bedtime.</td>
+<td width="50%" valign="top"><a href="#speedtest-internet-outages-and-spotify-downloader"><img src="docs/speedtest.webp" alt="The Speedtest page: ping, download and upload as three lanes, with past tests below"></a><br><strong>Speedtest</strong><br>Three lanes that fill as fast as your line, without your Wi-Fi in the way.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="#speedtest-internet-outages-and-spotify-downloader"><img src="docs/internet-outages.webp" alt="The Internet Outages page with a rating for each day"></a><br><strong>Internet Outages</strong><br>Every drop, rated by day, with a PDF for your provider.</td>
-<td width="50%" valign="top"><a href="#speedtest-internet-outages-and-spotify-downloader"><img src="docs/spotify-downloader.webp" alt="The Spotify Downloader page with a playlist downloading"></a><br><strong>Spotify Downloader</strong><br>Paste a link, get the songs in your library.</td>
+<td width="50%" valign="top"><a href="#speedtest-internet-outages-and-spotify-downloader"><img src="docs/internet-outages.webp" alt="The Internet Outages page: a Wi-Fi symbol with one arc per day and a red mark for each drop"></a><br><strong>Internet Outages</strong><br>The Wi-Fi symbol is the chart: one arc per day, red where it dropped.</td>
+<td width="50%" valign="top"><a href="#speedtest-internet-outages-and-spotify-downloader"><img src="docs/spotify-downloader.webp" alt="The Spotify Downloader page: a music player with a playlist downloading, song by song"></a><br><strong>Spotify Downloader</strong><br>A music player, except the songs end up in your library.</td>
 </tr>
 </table>
 
 <p align="center"><sub>The numbers in these pictures are made up.</sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
 <h2 align="center" id="contents">Setup guide</h2>
-<p align="center"><em>Follow it top to bottom the first time. After that, jump to what you need.</em></p>
+<p align="center"><em>A story in three acts. Follow it top to bottom the first time. After that, jump to what you need.</em></p>
 
 <table>
-<tr><th align="left" width="33%">Build it</th><th align="left" width="33%">Set it up</th><th align="left" width="33%">Live with it</th></tr>
+<tr><th align="left" width="33%">Act one: build it</th><th align="left" width="33%">Act two: set it up</th><th align="left" width="33%">Act three: live with it</th></tr>
 <tr>
 <td valign="top">
 
@@ -106,10 +120,8 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 </tr>
 </table>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="1-how-it-fits-together">1. How it fits together</h2>
-<p align="center"><em>One request in, one stream out — here's everything that happens in between.</em></p>
+<h2 align="center" id="1-how-it-fits-together"><img src="docs/ticket-1.webp" alt="1." width="138"><br>How it fits together</h2>
+<p align="center"><em>One request in, one stream out. Here is every scene in between.</em></p>
 
 <p align="center"><img src="docs/flow.webp" alt="Seerr takes the request. Radarr (movies) or Sonarr (shows) picks a release. Prowlarr searches the sites. qBittorrent downloads it. It is linked into your library, and Jellyfin streams it." width="100%"></p>
 
@@ -148,10 +160,8 @@ Around that sit the scripts (automation), Homepage (dashboard), Uptime Kuma (mon
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="2-hardware">2. Hardware</h2>
-<p align="center"><em>Nothing fancy required — an old office PC does the job.</em></p>
+<h2 align="center" id="2-hardware"><img src="docs/ticket-2.webp" alt="2." width="138"><br>Hardware</h2>
+<p align="center"><em>Nothing fancy required. An old office PC does the job.</em></p>
 
 Nothing special. The original runs on an old office PC:
 
@@ -164,9 +174,7 @@ Nothing special. The original runs on an old office PC:
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="3-install-the-os-and-docker">3. Install the OS and Docker</h2>
+<h2 align="center" id="3-install-the-os-and-docker"><img src="docs/ticket-3.webp" alt="3." width="138"><br>Install the OS and Docker</h2>
 <p align="center"><em>The boring part. Done once, never again.</em></p>
 
 Ubuntu Server 24.04 LTS or newer (the original runs 26.04), or Debian 12. During install, enable OpenSSH.
@@ -201,9 +209,7 @@ Give the server a **fixed IP** (a DHCP reservation in your router is easiest) so
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="4-disks-pool-them-with-mergerfs">4. Disks: pool them with mergerfs</h2>
+<h2 align="center" id="4-disks-pool-them-with-mergerfs"><img src="docs/ticket-4.webp" alt="4." width="138"><br>Disks: pool them with mergerfs</h2>
 <p align="center"><em>Many disks, one folder, zero juggling.</em></p>
 
 mergerfs shows several disks as **one folder** (`/mnt/media`). Each file lives whole on one disk, so if a disk dies you only lose what was on that disk, and the others still read fine on their own.
@@ -281,9 +287,7 @@ Inside the containers `/mnt/media` is always called **`/data`**:
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="5-get-this-repo-and-fill-in-env">5. Get this repo and fill in <code>.env</code></h2>
+<h2 align="center" id="5-get-this-repo-and-fill-in-env"><img src="docs/ticket-5.webp" alt="5." width="138"><br>Get this repo and fill in <code>.env</code></h2>
 <p align="center"><em>Five minutes of typing. Then it's hands-off.</em></p>
 
 ```bash
@@ -302,9 +306,7 @@ Fill in at least `PUID`, `PGID` (from `id`), `TZ`, `RENDER_GID` / `VIDEO_GID` (f
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="6-start-the-stack">6. Start the stack</h2>
+<h2 align="center" id="6-start-the-stack"><img src="docs/ticket-6.webp" alt="6." width="138"><br>Start the stack</h2>
 <p align="center"><em>One command. Eleven containers.</em></p>
 
 ```bash
@@ -317,9 +319,7 @@ Open `http://SERVER-IP:PORT` for each app (ports in the [table above](#1-how-it-
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="7-set-up-each-app-in-this-order">7. Set up each app (in this order)</h2>
+<h2 align="center" id="7-set-up-each-app-in-this-order"><img src="docs/ticket-7.webp" alt="7." width="138"><br>Set up each app (in this order)</h2>
 <p align="center"><em>The only real manual work in this whole project.</em></p>
 
 Inside Docker the apps talk to each other **by container name** (`http://sonarr:8989`, `http://qbittorrent:8080` ...). Jellyfin runs on the host network, so the others reach it at `http://host.docker.internal:8096`.
@@ -436,9 +436,7 @@ Now try it: request a movie in Seerr and watch it go Radarr → qBittorrent → 
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="8-install-the-automation">8. Install the automation</h2>
+<h2 align="center" id="8-install-the-automation"><img src="docs/ticket-8.webp" alt="8." width="138"><br>Install the automation</h2>
 <p align="center"><em>This is the part that makes it "perfect."</em></p>
 
 ```bash
@@ -477,9 +475,7 @@ ls ~/.local/state/media-server/                      # script logs + state
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="9-discord-alerts">9. Discord alerts</h2>
+<h2 align="center" id="9-discord-alerts"><img src="docs/ticket-9.webp" alt="9." width="138"><br>Discord alerts</h2>
 <p align="center"><em>Pinged only when it's actually worth your attention.</em></p>
 
 1. In Discord: your server → **Server Settings → Integrations → Webhooks → New Webhook** → choose a channel → **Copy Webhook URL**.
@@ -512,9 +508,7 @@ Each alert is sent with a plain line of text and an emoji, so phone notification
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="10-dashboard-and-monitoring">10. Dashboard and monitoring</h2>
+<h2 align="center" id="10-dashboard-and-monitoring"><img src="docs/ticket-10.webp" alt="10." width="138"><br>Dashboard and monitoring</h2>
 <p align="center"><em>Everything, at a glance.</em></p>
 
 ### Homepage (`:3000`)
@@ -536,9 +530,7 @@ Add an **HTTP** monitor per app (`http://host.docker.internal:8096/health` for J
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="11-watching-from-outside-the-house">11. Watching from outside the house</h2>
+<h2 align="center" id="11-watching-from-outside-the-house"><img src="docs/ticket-11.webp" alt="11." width="138"><br>Watching from outside the house</h2>
 <p align="center"><em>Your library, wherever you are.</em></p>
 
 Use **[Tailscale](https://tailscale.com)**: a private network between your devices, no port forwarding, nothing exposed to the internet.
@@ -554,9 +546,7 @@ Apps: the official **Jellyfin** apps (Android, iOS, Android TV, Fire TV, web). W
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="12-optional-extras">12. Optional extras</h2>
+<h2 align="center" id="12-optional-extras"><img src="docs/ticket-12.webp" alt="12." width="138"><br>Optional extras</h2>
 <p align="center"><em>Nice-to-haves, not need-to-haves.</em></p>
 
 ### Night sleep
@@ -573,11 +563,13 @@ sudo ./scripts/install-night-sleep.sh
 docker compose up -d
 ```
 
-Open `http://SERVER-IP:8797` to stay up longer, skip tonight, or sleep in a few minutes. **Settings** on that page changes the schedule for every night: sleep and wake time, which days, how early Discord warns you, how long to wait after the last viewer, or no night sleep at all. Saved settings replace `SLEEP_AT` and `WAKE_AT` from `.env` and work right away. **Restart** restarts only this page and the sleep scheduler, after asking you first. The server and your apps stay on.
+Open `http://SERVER-IP:8797` to stay up longer, skip tonight, or sleep in a few minutes. You can also drag the moon to the bedtime you want. **Settings** on that page changes the schedule for every night: sleep and wake time, which days, how early Discord warns you, how long to wait after the last viewer, or no night sleep at all. Saved settings replace `SLEEP_AT` and `WAKE_AT` from `.env` and work right away. **Restart** restarts only this page and the sleep scheduler, after asking you first. The server and your apps stay on.
 
-The same page shows the past: each day as a 24-hour strip (on, asleep, power cut), power uptime, time lost, and a log you can filter and export. There is a ready-made dashboard card at the bottom of [`homepage/services.yaml`](homepage/services.yaml). From the command line, `touch ~/.night-sleep-skip` skips one night. The page has no login, so keep it on your home network and tailnet.
+Scroll down for the second screen, **Power history**: each day as a 24-hour strip (on, asleep, power cut), power uptime, time lost, and a log you can filter and export. There is a ready-made dashboard card at the bottom of [`homepage/services.yaml`](homepage/services.yaml). From the command line, `touch ~/.night-sleep-skip` skips one night. The page has no login, so keep it on your home network and tailnet.
 
-![The Uptime and night sleep page](docs/night-sleep.webp)
+![The Uptime page, tonight: the day as a sky, with the moon at bedtime](docs/night-sleep.webp)
+
+![The Uptime page, power history: a strip for each day](docs/power-history.webp)
 
 Everything on the server is offline while it sleeps. That is also why the daily search and health check run at 09:00 and 09:30: if your wake time is later, move them in `scripts/install.sh`.
 
@@ -585,7 +577,7 @@ Everything on the server is offline while it sleeps. That is also why the daily 
 
 ### Speedtest, Internet Outages and Spotify Downloader
 
-Three extra pages in the dashboard's style. They are off until you name them in `.env`. Keep only the ones you want, separated by commas:
+Three extra pages, each with a look of its own. They are off until you name them in `.env`. Keep only the ones you want, separated by commas:
 
 ```bash
 COMPOSE_PROFILES=speedtest,outages,spotify      # add night-sleep if you use it
@@ -672,9 +664,7 @@ A dark glass theme with a floating navbar, a Netflix-style banner with trailers 
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="13-lessons-learned--troubleshooting">13. Lessons learned / troubleshooting</h2>
+<h2 align="center" id="13-lessons-learned--troubleshooting"><img src="docs/ticket-13.webp" alt="13." width="138"><br>Lessons learned / troubleshooting</h2>
 <p align="center"><em>Mistakes made so you don't have to make them too.</em></p>
 
 Things that went wrong on the original server, so they don't go wrong on yours:
@@ -705,9 +695,7 @@ Things that went wrong on the original server, so they don't go wrong on yours:
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
-
-<h2 align="center" id="14-day-to-day">14. Day-to-day</h2>
+<h2 align="center" id="14-day-to-day"><img src="docs/ticket-14.webp" alt="14." width="138"><br>Day-to-day</h2>
 <p align="center"><em>What's left to do once it's running. Not much.</em></p>
 
 ```bash
@@ -767,11 +755,11 @@ docker compose stop && sudo tar czf ~/appdata-$(date +%F).tar.gz -C "$(grep ^APP
 
 <p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
 
-<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
+<p align="center"><img src="docs/end.webp" alt="Enjoy the film" width="100%"></p>
 
 <div align="center">
 
-Enjoy, and feel free to open an issue if something in this guide doesn't work for you.
+If something in this guide doesn't work for you, feel free to open an issue.
 
 **[Brian Kareithi](https://github.com/Brian-Kareithi)** · Licensed under [MIT](LICENSE)
 

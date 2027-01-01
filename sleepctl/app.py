@@ -6,7 +6,7 @@ writes control.json, which the root scheduler (scripts/night-sleepd.py, systemd
 night-sleep.service) reads every 2 s. status.json is written by the scheduler.
 
 GET  /                -> control page
-GET  /settings        -> settings page (shares the styles and background of index.html)
+GET  /settings        -> settings page
 GET  /api/status      -> status (also used by the Homepage "Night sleep" card)
 GET  /api/history     -> past sleeps and power cuts (from the scheduler log and the powerwatch CSV)
 POST /api/extend      {"minutes": N}   push tonight's sleep later
@@ -26,19 +26,7 @@ STATE = os.environ.get("STATE_DIR", "/state")
 CONTROL, STATUS = f"{STATE}/control.json", f"{STATE}/status.json"
 SETTINGS, RESTART = f"{STATE}/settings.json", f"{STATE}/restart-service.json"
 PAGE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html"), "rb").read()
-
-
-def settings_page():
-    """settings.html, with the styles, background and icons taken from index.html."""
-    idx = PAGE.decode()
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.html")) as f:
-        page = f.read()
-    style = idx[idx.index("<style>"):idx.index("</style>") + 8]
-    art = idx[idx.index('<svg class="wave"'):idx.index('<main class="in">')]
-    return page.replace("<!--STYLE-->", style).replace("<!--ART-->", art).encode()
-
-
-SETPAGE = settings_page()
+SETPAGE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.html"), "rb").read()
 ICON = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "favicon.svg"), "rb").read()
 TOUCH = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apple-touch-icon.png"), "rb").read()
 

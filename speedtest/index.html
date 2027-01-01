@@ -1,255 +1,184 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Speedtest · Server</title>
-<meta name="theme-color" content="#F3F6FF">
+<meta name="theme-color" content="#0f1b33">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F1B33'/%3E%3Cpath d='M15 43a18 18 0 1 1 34 0' fill='none' stroke='%23fff' stroke-opacity='.22' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M15 43a18 18 0 0 1 27-21' fill='none' stroke='%236FB6FF' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='42' cy='22' r='3.6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap" rel="stylesheet">
 <style>
-html{background:#F3F6FF}body{margin:0;font:500 15px/1.4 "Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif}body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60vw 55vh at 8% -8%,rgba(186,222,255,.6),transparent 70%),radial-gradient(55vw 60vh at 104% 108%,rgba(205,206,253,.6),transparent 70%),radial-gradient(45vw 45vh at 92% 0%,rgba(214,241,252,.65),transparent 70%)}a{color:#14264A}a:hover{color:#1569C2}*{box-sizing:border-box}
-.pg{--ink:#14264A;--blue:#1569C2;--soft:#566783;--line:rgba(140,168,214,.28);--f:0 0 0 1px rgba(120,155,215,.13),0 1px 2px rgba(20,38,74,.04),0 8px 18px -10px rgba(41,72,130,.24);--e:inset 1px 1px 0 -.5px #fff,inset -1px -1px 0 -.5px rgba(255,255,255,.8);--gap:clamp(12px,1.25vw,20px);--pad:clamp(14px,1.4vw,24px);position:relative;min-height:100vh;color:#14264A;font:500 clamp(13px,.45vw + 7.6px,16px)/1.4 "Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-.wave{position:fixed;top:0;height:100%;width:clamp(150px,33vw,760px);pointer-events:none}
-.in{position:relative;max-width:min(1720px,100%);margin:0 auto;padding:clamp(14px,2.4vh,30px) clamp(14px,4.5vw,80px);display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "test" "res" "stats" "hist"}
-.card,.glass{position:relative;border:1px solid rgba(255,255,255,.55);border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(255,255,255,.36) 42%,rgba(246,250,255,.52));-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);box-shadow:inset 1.5px 1.5px 1px -.5px #fff,inset -1.5px -1.5px 1px -.5px rgba(255,255,255,.95),inset 0 0 26px rgba(255,255,255,.5),0 0 0 1px rgba(120,155,215,.16),0 2px 5px rgba(20,38,74,.03),0 30px 54px -30px rgba(35,80,150,.42);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-.res::after,.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%) 150% 0/250% 100% no-repeat}@media (hover:hover){.res:hover,a.card:hover{transform:translateY(-4px)}.res:hover::after,.glass:hover::after{animation:shine .9s ease both}}@keyframes shine{0%,100%{opacity:0}30%{opacity:1}0%{background-position:150% 0}100%{background-position:-50% 0}}
-.sec{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
-.pill{align-self:flex-start;margin:0;padding:0 4px;font-size:1.16em;font-weight:700;letter-spacing:-.015em;line-height:1.3}
-.dot{border-radius:50%}
-.ico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;box-shadow:var(--e)}
-.glass{border-radius:30px;padding:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.tile{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 14px 8px 10px;}@media (min-width:640px){.tile+.tile{border-left:1px solid var(--line)}}
-.tv{font-size:1.08em;font-weight:700;line-height:1.15;white-space:nowrap}.tl,.rn{font-size:max(11.5px,.84em);font-weight:500;color:var(--soft);white-space:nowrap}
-.test{flex:1;min-height:0;padding:var(--pad);display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.4vh,18px)}
-.gw{width:100%;height:min(74vw,330px)}
-.ctl{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px}
-.go{flex:1 1 180px;max-width:320px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:99px;background:linear-gradient(180deg,#2079D6,#1361B6);color:#fff;font:inherit;font-size:1.08em;font-weight:600;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.12),0 14px 24px -14px rgba(21,105,194,.9)}.go:hover{background:linear-gradient(180deg,#1A6CC2,#0F54A0)}.go:disabled{background:#4A6A92;cursor:default}
-.go:focus-visible,.sw input:focus-visible,a:focus-visible{outline:3px solid #2998F5;outline-offset:3px}
-.sw{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:#34466A}.sw input{appearance:none;-webkit-appearance:none;margin:0;width:42px;height:24px;border-radius:24px;background:#8FA3C0;position:relative;cursor:pointer;transition:background .2s}.sw input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}.sw input:checked{background:#1569C2}.sw input:checked::after{transform:translateX(18px)}
-.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}.res{padding:clamp(11px,1.1vw,18px);display:grid;grid-template-columns:minmax(0,1fr);gap:4px 14px}.rh{display:flex;align-items:center;gap:10px;min-width:0}.rv{font-size:clamp(25px,1.1vw + 19px,46px);font-weight:400;letter-spacing:-.045em;line-height:1.15;white-space:nowrap}.rv small{margin-left:5px;font-size:max(13px,.34em);font-weight:600;letter-spacing:0;color:var(--soft)}.spark{width:100%;height:26px}.ra{font-size:max(12px,.8em);color:var(--soft)}
-.hist{flex:1;min-height:0;padding:6px var(--pad);overflow:auto;scrollbar-width:thin;scrollbar-color:#B9CAE6 transparent}
-.ht{width:100%;height:100%;border-collapse:separate;border-spacing:0;text-align:right}.ht th,.ht td{height:30px;padding:3px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:600}.ht thead th{height:32px;position:sticky;top:-6px;background:rgba(247,250,255,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:max(11.5px,.84em);font-weight:500;color:var(--soft)}.ht i{font-style:normal;font-weight:500;text-transform:none;letter-spacing:0}.ht tr>:first-child{text-align:left;padding-left:0}.ht tr>:last-child{padding-right:0}.ht .wide{padding-left:22px}.more{display:none;width:100%;min-height:46px;border:0;border-top:1px solid #E1E9F7;background:transparent;color:#1569C2;font:inherit;font-weight:700;cursor:pointer}.ht tbody tr:last-child>*{border-bottom:0}.ht .t2,.ht td.wide{color:var(--soft);font-weight:500}
-@media (max-width:999px){.few tbody tr:nth-child(n+6){display:none}.few tbody tr:nth-child(5)>*{border-bottom:0}.more{display:block}.hist{overflow:visible}.ht{height:auto}.ht thead th{position:static;background:none}}
-@media (max-width:639px){.wave{width:38vw;opacity:.6}.wide{display:none}.ico{width:30px;height:30px}.rh{gap:7px}.res .ico{display:none}.rv small{display:block;margin:0}.ht th,.ht td{height:44px}.go{max-width:none;flex-basis:100%}}
-@media (max-width:359px){.tile .ico{display:none}.tile{padding-left:12px}.res{padding:10px 8px}.rn{letter-spacing:0;font-size:10.5px}.rv{font-size:22px}.ht th,.ht td{padding-inline:4px}.ht i{display:none}}
-@media (min-width:640px){.glass{grid-template-columns:repeat(4,minmax(0,1fr))}.gw{height:clamp(230px,21vh,330px)}}
-@media (min-width:1000px),(min-width:700px) and (max-height:520px){.in{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"head stats" "test res" "test hist"}.stats{justify-self:end}.glass{grid-template-columns:repeat(4,auto)}.gw{flex:1;height:auto;min-height:170px}.res{grid-template-columns:auto minmax(0,1fr)}.rh,.rv{grid-column:1/-1}.spark{order:2}.ra{align-self:center}}
-@media (min-width:1000px) and (min-height:600px){.pg{height:100vh;overflow:hidden}.in{height:100%}}
-@media (min-width:700px) and (max-width:999px) and (max-height:520px){.in{grid-template-areas:"head stats" "test res" "hist hist"}.tl,.rn{letter-spacing:0}.ico{display:none}}
-@media (min-width:1000px) and (max-width:1239px){.tile .ico{display:none}.tile{padding-left:14px}.ht .tq{display:none}.ht .wide{padding-left:10px}.in{padding-inline:28px}}
-@media (min-width:1000px) and (max-height:850px){.ht th,.ht td{height:25px;padding-block:1px}.ht thead th{height:27px}}
-@media (min-width:2000px) and (min-height:1000px){.pg{font-size:21px}.in{max-width:2240px}.ico{width:46px;height:46px}.ico svg{width:23px;height:23px}.rv{font-size:58px}.spark{height:44px}.go{min-height:62px;max-width:400px}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
-.gw{position:relative}.gw canvas{position:absolute;inset:0;width:100%;height:100%;font-family:inherit}
-.read{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;line-height:1;pointer-events:none}.read b{font-weight:300;letter-spacing:-.05em}.read span{margin-top:.3em;font-size:max(11px,.34em);font-weight:500;color:var(--soft)}
-[hidden]{display:none!important}
-.msg{width:100%;padding:9px 13px;border-radius:12px;font-size:.92em;line-height:1.4;overflow-wrap:anywhere}.msg.err{color:#A32A33;background:rgba(253,231,234,.85);box-shadow:inset 0 0 0 1px #F6C9CF}.msg.adj{color:#7A4A06;background:rgba(253,241,221,.85);box-shadow:inset 0 0 0 1px #F2DCB2}
-.bar{height:100%;width:0;border-radius:5px;background:#2998F5;transition:width .45s,background .3s}
-.st{display:inline-flex;align-items:center;gap:7px;color:var(--soft)}.st::before{content:"";width:8px;height:8px;border-radius:50%;background:#C3D3EE}.st.on{color:#14264A}.st.on::before{background:#2998F5}.st.done::before{background:#0E8F70}
-.ht.short{height:auto}.ht a{display:inline-grid;place-items:center;width:26px;height:22px;border-radius:7px;color:var(--soft)}.ht a:hover{color:#1569C2;background:rgba(255,255,255,.8)}.none{padding:34px 0;text-align:center;color:var(--soft)}
-.ht .lk{padding-left:4px}
-.more[hidden]{display:none!important}
-@media (max-width:639px){.ht a{width:34px;height:40px}.ht th,.ht td{padding-inline:4px}.ht thead i{display:block}}@media (max-width:374px){.lk{display:none}}
+:root{--navy:#0f1b33;--lane:#1c2f55;--sky:#6fb6ff;--pale:#cfe6ff;--soft:#a9bddf;--ink:#0f1b33}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--navy);color:#fff;color-scheme:dark;font:500 16px/1.4 Archivo,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.page{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+.in{width:100%;max-width:1480px;margin:0 auto;padding-inline:clamp(16px,3.4vw,52px)}
+
+header{display:flex;align-items:center;gap:14px;padding-block:20px 16px}
+.back{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--lane);color:#fff}.back:hover{background:#2a4377}
+h1{margin:0;font-size:30px;line-height:1.05;font-weight:800;font-stretch:112%;font-style:italic;letter-spacing:-.02em}header p{margin:3px 0 0;color:var(--soft)}header>div{margin-right:auto}
+.sw{display:flex;align-items:center;gap:10px;min-height:46px;font-weight:600;cursor:pointer}.sw input{appearance:none;flex:none;margin:0;width:48px;height:28px;border-radius:99px;background:#5b6f95;position:relative;cursor:pointer}.sw input::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}.sw input:checked{background:var(--sky)}.sw input:checked::after{transform:translateX(20px);background:var(--navy)}
+.go{min-height:52px;min-width:150px;margin-left:12px;padding:0 30px;background:#fff;color:var(--ink);border-radius:10px;font-weight:800;font-size:18px;font-style:italic;font-stretch:112%}.go:hover{background:var(--pale)}.go:disabled{background:var(--lane);color:var(--soft);cursor:default}
+
+/* the lanes: how far one is filled is its speed next to the fastest ever; the one being tested grows */
+.lanes{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-height:420px}
+.lane{--f:0;position:relative;flex:1 1 0;min-height:82px;background:var(--lane);overflow:hidden;transition:flex-grow .55s cubic-bezier(.2,.8,.2,1)}
+#l-down{--col:var(--sky);flex-grow:2.1}#l-up{--col:#fff;flex-grow:1.5}#l-ping{--col:var(--pale);flex-grow:.8}
+.run .lane{flex-grow:.8}.run .lane.on{flex-grow:3.4}
+.fill{position:absolute;inset:0 auto 0 -160px;width:calc(160px + var(--f)*100%);background:var(--col);transform:skewX(-14deg);transform-origin:0 100%}
+.lane canvas{position:absolute;inset:0;width:100%;height:100%}
+.txt{position:relative;height:100%;display:flex;align-items:center;gap:clamp(14px,2vw,30px);padding-inline:max(clamp(16px,3.4vw,52px),calc((100vw - 1480px)/2 + 52px))}
+.txt.b{position:absolute;inset:0;color:var(--ink);clip-path:polygon(0 0,calc(var(--f)*100% + var(--h)*.2493) 0,calc(var(--f)*100%) 100%,0 100%)}
+.nm{flex:none;width:104px;font-weight:700;font-size:18px}
+.v{font-style:italic;font-weight:800;font-stretch:118%;letter-spacing:-.045em;line-height:.9;white-space:nowrap;font-size:min(74vw/var(--c,4),clamp(40px,calc(var(--h)*.62),168px))}.v small{font-size:max(15px,.2em);font-style:normal;font-weight:600;font-stretch:100%;letter-spacing:0;margin-left:.5em}
+.mk{position:absolute;top:0;bottom:0;border-left:2px dashed #ffffff9c;pointer-events:none}.mk span{position:absolute;bottom:9px;left:9px;white-space:nowrap;font-size:14px;font-weight:600;padding:2px 8px;border-radius:5px;background:var(--navy);color:#fff}.mk.l span{left:auto;right:9px}.mk.best{border-left-style:solid}.mk.best span{bottom:auto;top:9px}.run .mk{display:none}
+.zero .fill,.zero .b{display:none}
+.note{display:flex;flex-wrap:wrap;gap:4px 32px;padding-block:12px;min-height:46px;color:var(--pale);font-weight:600}.note p{margin:0}#tq{margin-left:auto;color:var(--soft)}#err{flex-basis:100%;background:#b3172b;color:#fff;border-radius:8px;padding:9px 14px;overflow-wrap:anywhere}
+
+/* past tests, on white */
+.past{flex:none;background:#fff;color:var(--ink);color-scheme:light;padding-block:20px 26px}.past :focus-visible{outline-color:var(--ink)}
+.ph{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:baseline;margin-bottom:10px}h2{margin:0 auto 0 0;font-size:22px;font-weight:800;font-stretch:108%}.ph span{color:#4a5b7c}.ph b{color:var(--ink);font-weight:800}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,64px)}
+.cols{height:212px;display:flex;gap:4px;align-items:stretch}.cols button{flex:1;max-width:56px;display:grid;grid-template-columns:1fr 1fr;gap:2px;align-items:end;padding:22px 0 0;border-bottom:3px solid transparent;position:relative}.cols i{display:block;border-radius:3px 3px 0 0;min-height:2px}.cols .d{background:#3f95ee}.cols .u{background:var(--navy)}.cols button:hover{background:#eaf4ff}.cols [aria-pressed=true]{background:#dcecff;border-color:var(--navy)}
+.leg{display:flex;gap:18px;margin-top:8px;color:#4a5b7c;font-size:14px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.leg span:last-child{margin-left:auto}
+table{width:100%;border-collapse:collapse}.tb{max-height:244px;overflow-y:auto;scrollbar-width:thin}th{position:sticky;top:0;background:#fff;color:#4a5b7c;font-weight:500;font-size:14px;text-align:right;padding:0 10px 6px 0}td{text-align:right;padding:8px 10px 8px 0;border-top:1px solid #d9e3f1;white-space:nowrap}th:first-child,td:first-child{text-align:left}td:nth-child(2),td:nth-child(3){font-weight:700}td a{color:#1260b5;font-weight:600}tr.sel td{background:#dcecff}td:first-child{padding-left:8px}th:first-child{padding-left:8px}tbody tr{cursor:pointer}td button{padding:0;text-align:left}td.hs{max-width:170px;overflow:hidden;text-overflow:ellipsis}#more{display:none;width:100%;min-height:48px;border-top:1px solid #d9e3f1;font-weight:700;color:#1260b5}tbody tr:hover td{background:#eaf4ff}
+#tip{position:fixed;z-index:9;pointer-events:none;opacity:0;background:var(--navy);color:#fff;border-radius:8px;padding:8px 12px;font-size:14px}#tip.show{opacity:1}#tip b{display:block}
+
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.tb{max-height:none}.few tr:nth-child(n+9){display:none}#more:not([hidden]){display:block}}@media(min-width:901px) and (max-width:1240px){.tq:not(p){display:none}}
+@media(max-width:640px){header{flex-wrap:wrap;gap:12px;padding-block:14px 12px}header>div{flex:1 1 calc(100% - 70px)}.go{flex:1 1 40%;margin:0;padding:0 14px}.lanes{min-height:410px}.txt{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px}.nm{width:auto;font-size:16px}.v{font-size:min(74vw/var(--c,4),clamp(34px,calc(var(--h)*.42),76px))}.mk span{font-size:13px;bottom:6px;left:5px;padding:1px 6px}.mk.l span{right:5px}.mk.best span{top:6px}#l-ping .mk{display:none}.cols{height:170px;gap:2px}.ph h2{width:100%}.hs{display:none}td,th{padding-right:6px}.leg span:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="pg">
-<svg class="wave" aria-hidden="true" style="left:0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 1000" preserveAspectRatio="none" fill="none"> <defs> <linearGradient id="w0f1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#BFDAF8" stop-opacity=".42"/><stop offset="1" stop-color="#BFDAF8" stop-opacity="0"/></linearGradient> <linearGradient id="w0f2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#D4D8FA" stop-opacity=".40"/><stop offset=".75" stop-color="#D4D8FA" stop-opacity="0"/></linearGradient> <linearGradient id="w0l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2998F5" stop-opacity=".05"/><stop offset=".5" stop-color="#2998F5" stop-opacity=".22"/><stop offset="1" stop-color="#7C83F2" stop-opacity=".06"/></linearGradient> </defs> <path d="M0 0H150C100 140 190 280 130 430S30 650 95 800S170 950 130 1000H0Z" fill="url(#w0f1)"/> <path d="M0 560C70 640 40 790 150 880S330 970 380 1000H0Z" fill="url(#w0f2)"/> <path d="M0 0H260C190 40 110 70 70 150S30 290 0 320Z" fill="url(#w0f1)" opacity=".7"/> <g stroke="url(#w0l)" stroke-width="0.8"><path vector-effect="non-scaling-stroke" d="M118 0C175 150 60 310 118 470 180 640 225 720 165 880 140 950 120 980 130 1000"/><path vector-effect="non-scaling-stroke" d="M117 0C171 152 72 312 120 472 172 640 218 724 173 880 155 948 133 980 130 1000"/><path vector-effect="non-scaling-stroke" d="M116 0C167 153 84 313 121 473 163 640 210 728 180 880 169 947 146 979 129 1000"/><path vector-effect="non-scaling-stroke" d="M114 0C162 155 96 315 122 475 153 640 202 732 187 880 183 945 158 979 128 1000"/><path vector-effect="non-scaling-stroke" d="M111 0C156 157 106 317 122 477 142 640 192 737 192 880 196 943 169 978 126 1000"/><path vector-effect="non-scaling-stroke" d="M107 0C148 158 115 318 120 478 130 640 182 741 197 880 207 942 179 978 122 1000"/><path vector-effect="non-scaling-stroke" d="M101 0C140 160 122 320 117 480 117 640 170 745 200 880 217 940 187 978 117 1000"/><path vector-effect="non-scaling-stroke" d="M94 0C129 162 128 322 112 482 102 640 156 749 201 880 225 938 194 977 110 1000"/><path vector-effect="non-scaling-stroke" d="M85 0C117 163 132 323 106 483 86 640 141 753 201 880 232 937 199 977 102 1000"/><path vector-effect="non-scaling-stroke" d="M75 0C104 165 136 325 99 485 68 640 124 758 199 880 238 935 203 976 93 1000"/><path vector-effect="non-scaling-stroke" d="M64 0C90 167 138 327 91 487 49 640 107 762 197 880 243 933 206 976 83 1000"/><path vector-effect="non-scaling-stroke" d="M52 0C75 168 139 328 82 488 30 640 89 766 194 880 247 932 208 975 72 1000"/><path vector-effect="non-scaling-stroke" d="M40 0C60 170 140 330 72 490 10 640 70 770 190 880 250 930 210 975 60 1000"/></g><g stroke="url(#w0l)" stroke-width="0.8"><path vector-effect="non-scaling-stroke" d="M300 0C230 50 130 80 85 160 45 235 40 290 0 340"/><path vector-effect="non-scaling-stroke" d="M297 0C234 53 131 82 90 158 54 232 48 282 11 327"/><path vector-effect="non-scaling-stroke" d="M291 0C236 57 129 83 92 157 59 228 54 273 19 314"/><path vector-effect="non-scaling-stroke" d="M280 0C232 60 122 85 90 155 60 225 54 265 22 301"/><path vector-effect="non-scaling-stroke" d="M262 0C222 63 109 87 81 153 54 222 49 257 19 288"/><path vector-effect="non-scaling-stroke" d="M240 0C208 67 91 88 67 152 44 218 38 248 11 275"/><path vector-effect="non-scaling-stroke" d="M215 0C190 70 70 90 50 150 30 215 25 240 0 262"/></g><g stroke="url(#w0l)" stroke-width="0.8"><path vector-effect="non-scaling-stroke" d="M0 610C90 670 70 800 190 880 290 940 340 960 395 1000"/><path vector-effect="non-scaling-stroke" d="M10 623C95 679 82 807 197 885 291 942 340 962 391 1000"/><path vector-effect="non-scaling-stroke" d="M17 636C99 687 93 814 201 890 290 944 337 964 385 1000"/><path vector-effect="non-scaling-stroke" d="M21 649C99 696 100 821 203 895 286 946 331 966 376 1000"/><path vector-effect="non-scaling-stroke" d="M21 661C94 704 103 829 200 900 277 949 321 969 362 1000"/><path vector-effect="non-scaling-stroke" d="M17 674C86 713 101 836 193 905 264 951 307 971 344 1000"/><path vector-effect="non-scaling-stroke" d="M10 687C74 721 97 843 182 910 248 953 290 973 323 1000"/><path vector-effect="non-scaling-stroke" d="M0 700C60 730 90 850 170 915 230 955 270 975 300 1000"/></g></svg>
-<svg class="wave" aria-hidden="true" style="right:0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 1000" preserveAspectRatio="none" fill="none"> <defs> <linearGradient id="w1f1" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#C3DDF9" stop-opacity=".45"/><stop offset="1" stop-color="#C3DDF9" stop-opacity="0"/></linearGradient> <linearGradient id="w1f2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D0D4FA" stop-opacity=".42"/><stop offset=".75" stop-color="#D0D4FA" stop-opacity="0"/></linearGradient> <linearGradient id="w1l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C83F2" stop-opacity=".06"/><stop offset=".5" stop-color="#2998F5" stop-opacity=".22"/><stop offset="1" stop-color="#55C8E8" stop-opacity=".06"/></linearGradient> </defs> <path d="M400 0H140C210 130 120 270 195 420S360 640 300 800S230 950 270 1000H400Z" fill="url(#w1f1)"/> <path d="M400 0H110C180 45 280 75 330 170S375 320 400 360Z" fill="url(#w1f2)"/> <path d="M400 650C340 710 350 830 250 890S90 960 40 1000H400Z" fill="url(#w1f2)" opacity=".8"/> <g stroke="url(#w1l)" stroke-width="0.8"><path vector-effect="non-scaling-stroke" d="M282 1000C225 850 340 690 282 530 220 360 175 280 235 120 260 50 280 20 270 0"/><path vector-effect="non-scaling-stroke" d="M294 1000C240 848 339 688 292 528 240 360 194 276 239 120 257 52 278 20 282 0"/><path vector-effect="non-scaling-stroke" d="M306 1000C255 847 338 687 301 527 259 360 212 272 242 120 253 53 276 21 293 0"/><path vector-effect="non-scaling-stroke" d="M317 1000C269 845 336 685 309 525 278 360 229 268 244 120 248 55 273 21 303 0"/><path vector-effect="non-scaling-stroke" d="M327 1000C282 843 332 683 316 523 296 360 246 263 246 120 242 57 269 22 312 0"/><path vector-effect="non-scaling-stroke" d="M336 1000C294 842 328 682 322 522 312 360 261 259 246 120 235 58 264 22 320 0"/><path vector-effect="non-scaling-stroke" d="M343 1000C304 840 322 680 327 520 327 360 274 255 244 120 227 60 257 22 327 0"/><path vector-effect="non-scaling-stroke" d="M349 1000C313 838 315 678 330 518 340 360 287 251 242 120 217 62 249 23 332 0"/><path vector-effect="non-scaling-stroke" d="M353 1000C321 837 306 677 332 517 352 360 297 247 237 120 206 63 239 23 336 0"/><path vector-effect="non-scaling-stroke" d="M356 1000C327 835 296 675 332 515 363 360 307 242 232 120 193 65 228 24 338 0"/><path vector-effect="non-scaling-stroke" d="M358 1000C332 833 284 673 331 513 373 360 315 238 225 120 179 67 216 24 339 0"/><path vector-effect="non-scaling-stroke" d="M359 1000C336 832 272 672 330 512 382 360 323 234 218 120 165 68 203 25 340 0"/><path vector-effect="non-scaling-stroke" d="M360 1000C340 830 260 670 328 510 390 360 330 230 210 120 150 70 190 25 340 0"/></g><g stroke="url(#w1l)" stroke-width="0.8"><path vector-effect="non-scaling-stroke" d="M100 1000C170 950 270 920 315 840 355 765 360 710 400 660"/><path vector-effect="non-scaling-stroke" d="M125 1000C188 947 291 918 332 842 368 768 374 718 411 673"/><path vector-effect="non-scaling-stroke" d="M147 1000C202 943 309 917 346 843 379 772 384 727 419 686"/><path vector-effect="non-scaling-stroke" d="M164 1000C212 940 322 915 354 845 384 775 390 735 422 699"/><path vector-effect="non-scaling-stroke" d="M176 1000C216 937 329 913 357 847 384 778 389 743 419 712"/><path vector-effect="non-scaling-stroke" d="M182 1000C214 933 331 912 355 848 378 782 384 752 411 725"/><path vector-effect="non-scaling-stroke" d="M185 1000C210 930 330 910 350 850 370 785 375 760 400 738"/></g><g stroke="url(#w1l)" stroke-width="0.8"><path vector-effect="non-scaling-stroke" d="M400 390C310 330 330 200 210 120 110 60 60 40 5 0"/><path vector-effect="non-scaling-stroke" d="M410 377C324 321 337 193 222 115 128 58 80 38 28 0"/><path vector-effect="non-scaling-stroke" d="M417 364C336 313 341 186 233 110 144 56 97 36 49 0"/><path vector-effect="non-scaling-stroke" d="M421 351C344 304 343 179 240 105 157 54 111 34 67 0"/><path vector-effect="non-scaling-stroke" d="M421 339C349 296 340 171 243 100 166 51 121 31 81 0"/><path vector-effect="non-scaling-stroke" d="M417 326C349 287 333 164 241 95 170 49 127 29 90 0"/><path vector-effect="non-scaling-stroke" d="M410 313C345 279 322 157 237 90 171 47 130 27 96 0"/><path vector-effect="non-scaling-stroke" d="M400 300C340 270 310 150 230 85 170 45 130 25 100 0"/></g></svg>
-<main class="in">
-<header style="grid-area:head;display:flex;align-items:center;gap:13px;min-width:0">
-<a href="#" id="back" aria-label="Back to the dashboard" class="card" style="flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 18l-6-6 6-6"/></svg></a>
-<div style="min-width:0"><h1 style="margin:0;font-size:1.72em;font-weight:700;letter-spacing:-.03em;line-height:1.2">Speedtest</h1><p style="margin:2px 0 0;color:var(--soft)">Test this server's internet speed</p></div>
-</header>
-<section class="stats" style="grid-area:stats" aria-label="Overview"><div class="glass">
-<div class="tile"><span class="ico" style="color: #0B7F64; background: #DDF7EF"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg></span><div><div class="tv"><span id="tq">–</span></div><div class="tl">Torrents up</div></div></div>
-<div class="tile"><span class="ico" style="color: #1569C2; background: #E3F0FE"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 4v13M6.5 11.5 12 17l5.5-5.5M5 20.5h14"/></svg></span><div><div class="tv"><span id="td">–</span></div><div class="tl">Fastest down</div></div></div>
-<div class="tile"><span class="ico" style="color: #5A50CF; background: #ECEDFE"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 17V4M6.5 9.5 12 4l5.5 5.5M5 20.5h14"/></svg></span><div><div class="tv"><span id="tu">–</span></div><div class="tl">Fastest up</div></div></div>
-<div class="tile"><span class="ico" style="color: #9A5B06; background: #FDF1DD"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><div><div class="tv"><span id="tn">–</span></div><div class="tl">Tests saved</div></div></div>
-</div></section>
-<section class="sec" style="grid-area:test"><h2 class="pill">Test</h2>
-<div class="card test">
-<div style="display:flex;gap:clamp(14px,2vw,28px);font-weight:600"><span class="st" id="s-ping">Ping</span><span class="st" id="s-download">Download</span><span class="st" id="s-upload">Upload</span></div>
-<div class="gw"><canvas id="gauge" role="img" aria-label="Speed gauge"></canvas>
-<div class="read" id="read"><b id="big">–</b><span id="unit">Mbps download</span></div></div>
-<div style="width:100%"><div style="height:5px;border-radius:5px;background:#DCE6F6;overflow:hidden"><div class="bar" id="bar"></div></div>
-<div style="display:flex;justify-content:space-between;gap:12px;margin-top:8px;color:var(--soft)"><span style="display:inline-flex;align-items:center;gap:6px;min-width:0"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="status" role="status">Loading…</span></span><span id="pct"></span></div></div>
-<div class="msg err" id="err" role="alert" hidden></div><div class="msg adj" id="adj" hidden></div>
-<div class="ctl"><button class="go" id="go" type="button"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 5l12 7-12 7z"/></svg><span id="gol">Run test</span></button>
-<label class="sw"><input type="checkbox" id="pause" checked><span>Pause torrents</span></label></div>
-</div></section>
-<section class="sec" style="grid-area:res"><h2 class="pill"><span id="restitle">Latest result</span></h2>
-<div class="r3">
-<div class="card res"><div class="rh"><span class="ico" style="color:#1569C2;background:#E3F0FE"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 4v13M6.5 11.5 12 17l5.5-5.5M5 20.5h14"/></svg></span><span class="rn">Download</span></div><div class="rv"><span id="down">–</span><small>Mbps</small></div><svg aria-hidden="true" class="spark" viewBox="0 0 200 36" preserveAspectRatio="none"><polyline id="sp-down" fill="none" stroke="#1569C2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><div class="ra" id="av-down"></div></div>
-<div class="card res"><div class="rh"><span class="ico" style="color:#5A50CF;background:#ECEDFE"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 17V4M6.5 9.5 12 4l5.5 5.5M5 20.5h14"/></svg></span><span class="rn">Upload</span></div><div class="rv"><span id="up">–</span><small>Mbps</small></div><svg aria-hidden="true" class="spark" viewBox="0 0 200 36" preserveAspectRatio="none"><polyline id="sp-up" fill="none" stroke="#5A50CF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><div class="ra" id="av-up"></div></div>
-<div class="card res"><div class="rh"><span class="ico" style="color:#9A5B06;background:#FDF1DD"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="rn">Ping</span></div><div class="rv"><span id="ping">–</span><small>ms</small></div><svg aria-hidden="true" class="spark" viewBox="0 0 200 36" preserveAspectRatio="none"><polyline id="sp-ping" fill="none" stroke="#9A5B06" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><div class="ra" id="av-ping"></div></div>
-</div></section>
-<section class="sec" style="grid-area:hist"><h2 class="pill">History</h2>
-<div class="card hist" tabindex="0" aria-label="Past tests"><div id="few" class="few" style="height:100%"><table class="ht" id="table" hidden><thead><tr><th scope="col" style="width:20%">When</th><th scope="col" style="width:14%">Down <i>Mbps</i></th><th scope="col" style="width:14%">Up <i>Mbps</i></th><th scope="col" style="width:11%">Ping <i>ms</i></th><th scope="col" class="wide" style="width:24%">Server</th><th scope="col" class="wide tq" style="width:12%">Torrents</th><th scope="col" class="lk" aria-label="Link" style="width:5%"></th></tr></thead><tbody id="rows"></tbody></table>
-<div class="none" id="nohist" hidden>No tests yet. Run one to see it here.</div>
-<button class="more" id="more" type="button" hidden></button></div></div></section>
+<main class="page">
+<header class="in"><a class="back" id="back" href="#" aria-label="Back to the dashboard"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a><div><h1>Speedtest</h1><p><span id="status" role="status">Loading</span><span id="pct" aria-hidden="true"></span></p></div>
+<label class="sw"><input type="checkbox" id="pause" checked>Pause torrents</label><button class="go" id="go">Run test</button></header>
+<section class="lanes" id="lanes" aria-label="Result"></section>
+<div class="in note"><p id="err" role="alert" hidden></p><p id="note"></p><p id="tq"></p></div>
+<section class="past" id="past" hidden><div class="in"><div class="ph"><h2>Past tests</h2><span><b id="n"></b> saved</span><span>Fastest download <b id="bd"></b></span><span>Fastest upload <b id="bu"></b></span></div>
+<div class="two"><div><div class="cols" id="cols" role="group" aria-label="Past tests, oldest first"></div><div class="leg"><span><i style="background:#3f95ee"></i>Download</span><span><i style="background:#0f1b33"></i>Upload</span><span>Pick a test to see it above</span></div></div>
+<div><div class="tb" id="tb" role="group" tabindex="0" aria-label="List of past tests"><table><thead><tr><th>When</th><th>Down</th><th>Up</th><th>Ping</th><th class="hs">Server</th><th class="hs tq">Torrents</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><button id="more" hidden></button></div></div></div></section>
 </main>
-</div>
+<div id="tip" aria-hidden="true"></div>
 <script>
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 $("back").href = location.protocol + "//" + location.hostname + ":3000/";
 try { const p = localStorage.getItem("pauseQbit"); if (p !== null) $("pause").checked = p === "1"; } catch (e) {}
 $("pause").onchange = () => { try { localStorage.setItem("pauseQbit", $("pause").checked ? "1" : "0"); } catch (e) {} };
 const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-/* The number exactly as the API sends it. JSON drops a trailing ".0", so that is put back. */
-const num = v => v == null || v === "" || isNaN(v) ? "–" : Number.isInteger(Number(v)) ? Number(v).toFixed(1) : String(v);
-/* ---- glow gauge: 300 degree sweep, evenly spaced labels, drawn on a canvas so it is sharp at any size ---- */
-const Gauge = (() => {
-  const SPEED = [0, 1, 5, 10, 15, 20, 30, 40, 60, 80, 100], SWEEP = 300;
-  const RAD = Math.PI / 180, BLUE = "41,152,245", VIOLET = "106,95,224", INK = "20,38,74";
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
-  /* value -> degrees from the first label, straight lines between neighbouring labels */
-  function angle(v, VAL = SPEED) {
-    const STEP = SWEEP / (VAL.length - 1);
-    v = Number(v); if (!(v > VAL[0])) return 0;
-    for (let i = 1; i < VAL.length; i++) if (v <= VAL[i]) return (i - 1 + (v - VAL[i - 1]) / (VAL[i] - VAL[i - 1])) * STEP;
-    return SWEEP;
-  }
-  return {angle, BLUE, VIOLET, make(cv, {values: VAL = SPEED, text = VAL, read: readout, icon} = {}) {
-    const STEP = SWEEP / (VAL.length - 1);
-    const c = cv.getContext("2d");
-    let w = 0, h = 0, dpr = 1, pos = 0, vel = 0, goal = 0, live = false, main = BLUE, from = VIOLET, raf = 0, last = 0, t = 0;
-    function draw(a) {
-      if (!w || !h) return;
-      const pad = 15, R = Math.max(40, Math.min(w / 2 - pad, (h - pad) / (readout ? 2.19 : 1.9))), X = w / 2, Y = pad + R + Math.max(0, (h - pad - R * (readout ? 2.19 : 1.9)) / 2);
-      const dir = d => (d + 120) * RAD;
-      const at = (d, r) => [Math.cos(dir(d)) * r, Math.sin(dir(d)) * r];
-      const glow = (col, o, b) => { c.shadowColor = `rgba(${col},${o})`; c.shadowBlur = b * dpr; };
-      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); c.translate(X, Y);
-      /* the track: always visible, so the dial also reads as a dial at rest */
-      c.save(); c.lineCap = "round"; c.beginPath(); c.arc(0, 0, R * .95, dir(0), dir(SWEEP)); c.strokeStyle = "rgba(150,180,228,.24)"; c.lineWidth = R * .075; c.stroke();
-      c.beginPath(); c.arc(0, 0, R * .978, dir(0), dir(SWEEP)); c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = Math.max(1, R * .008); c.stroke();
-      for (let i = 0; i <= (VAL.length - 1) * 5; i++) { const d = i * STEP / 5; c.beginPath(); c.moveTo(...at(d, R * .875)); c.lineTo(...at(d, R * (i % 5 ? .858 : .84)));
-        c.strokeStyle = d <= a && a > .4 ? `rgba(${main},.9)` : `rgba(${INK},${i % 5 ? .2 : .42})`; c.lineWidth = Math.max(1, R * .007); c.stroke(); }
-      c.restore();
-      /* tapered progress arc: one closed shape, so there are no seams */
-      if (a > .4) {
-        const N = Math.max(8, Math.ceil(a / 2)), r = R * .95;
-        const g = c.createConicGradient(dir(0), 0, 0), end = a / 360;
-        g.addColorStop(0, `rgba(${from},0)`); g.addColorStop(end * .16, `rgba(${from},.75)`); g.addColorStop(end, `rgb(${main})`);
-        g.addColorStop(Math.min(1, end + .03), `rgb(${main})`); g.addColorStop(Math.min(1, end + .0301), `rgba(${from},0)`); g.addColorStop(1, `rgba(${from},0)`);
-        /* thickness always reaches the full .11R at the leading end once there is room for it */
-        const tip = R * (.015 + .095 * Math.min(1, a / 45)) / 2, thick = k => R * .0075 + (tip - R * .0075) * k;
-        c.save(); c.beginPath();
-        for (let i = 0; i <= N; i++) c.lineTo(...at(a * i / N, r + thick(i / N)));
-        const [ex, ey] = at(a, r); c.arc(ex, ey, tip, dir(a), dir(a) + Math.PI);
-        for (let i = N; i >= 0; i--) c.lineTo(...at(a * i / N, r - thick(i / N)));
-        c.closePath(); c.fillStyle = g; glow(main, .75, 13); c.fill(); c.shadowBlur = 0; c.fill(); c.restore();
-      }
-      /* labels */
-      c.save(); c.textAlign = "center"; c.textBaseline = "middle"; c.font = `600 ${Math.max(9.5, R * .075)}px ${getComputedStyle(cv).fontFamily}`;
-      VAL.forEach((v, i) => { c.fillStyle = `rgba(${INK},${a >= i * STEP - .5 ? 1 : .85})`; 
-        /* on small dials the text is relatively wider, so pull it in just enough to clear the arc */
-        const q = dir(i * STEP), room = R * .825 - 2 - Math.abs(Math.cos(q)) * c.measureText(text[i]).width / 2 - Math.abs(Math.sin(q)) * R * .045;
-        const [x, y] = at(i * STEP, Math.min(R * .735, room)); c.fillText(text[i], x, y + R * .006); });
-      c.restore();
-      /* needle */
-      c.save(); c.rotate(dir(a)); glow(main, .6, 10); c.fillStyle = `rgb(${main})`;
-      c.beginPath(); c.moveTo(0, -R * .026); c.lineTo(R * .6, -R * .006); c.arc(R * .6, 0, R * .006, -Math.PI / 2, Math.PI / 2); c.lineTo(0, R * .026); c.closePath(); c.fill(); c.restore();
-      /* hub */
-      c.save(); c.shadowColor = "rgba(41,72,130,.3)"; c.shadowBlur = R * .07 * dpr; c.shadowOffsetY = R * .025 * dpr;
-      const hub = c.createLinearGradient(0, -R * .1, 0, R * .1); hub.addColorStop(0, "#fff"); hub.addColorStop(1, "#DFEAFB");
-      c.beginPath(); c.arc(0, 0, R * .1, 0, 7); c.fillStyle = hub; c.fill(); c.restore();
-      c.beginPath(); c.arc(0, 0, R * .03, 0, 7); c.fillStyle = `rgb(${main})`; c.fill();
-      cv.dataset.r = R.toFixed(1); cv.dataset.angle = a.toFixed(2);
-      if (readout) { readout.style.top = Y + R * .84 + "px"; readout.style.fontSize = Math.max(19, R * .2) + "px"; }
-      if (icon) { icon.style.left = X + "px"; icon.style.top = Y + "px"; icon.style.width = icon.style.height = R * .17 + "px"; icon.style.color = `rgb(${main})`; }
-    }
-    function frame(now) {
-      const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; t += dt;
-      /* live: follows without overshoot. finished: slightly bouncy, so it settles on the value */
-      const k = live ? 38 : 75, d = 2 * Math.sqrt(k) * (live ? 1 : .68);
-      for (let i = 0; i < 4; i++) { vel += ((goal - pos) * k - vel * d) * dt / 4; pos += vel * dt / 4; }
-      const busy = live && goal > 0, shake = busy ? (Math.sin(t * 9.1) + Math.sin(t * 14.7 + 1) + Math.sin(t * 23.3 + 2)) * .4 : 0;
-      const rest = !busy && Math.abs(goal - pos) < .03 && Math.abs(vel) < .05;
-      if (rest) { pos = goal; vel = 0; }
-      draw(Math.max(0, Math.min(SWEEP + 2, pos + shake)));
-      raf = rest ? 0 : requestAnimationFrame(frame);
-    }
-    function go() {
-      if (still.matches) { cancelAnimationFrame(raf); raf = 0; pos = goal; vel = 0; draw(pos); }
-      else if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
-    }
-    function size() {
-      const W = cv.clientWidth, H = cv.clientHeight, D = Math.min(3, window.devicePixelRatio || 1);
-      if (W === w && H === h && D === dpr) return;
-      w = W; h = H; dpr = D; cv.width = Math.round(W * D); cv.height = Math.round(H * D); if (!raf) draw(pos);
-    }
-    const ro = new ResizeObserver(size); ro.observe(cv); size();
-    if (document.fonts) document.fonts.ready.then(() => { if (!raf) draw(pos); });
-    still.addEventListener("change", go);
-    return {set(v, isLive, colour = BLUE, start = VIOLET) { goal = angle(v, VAL); live = !!isLive; main = colour; from = start; if (raf || pos !== goal || live) go(); else draw(pos); },
-      stop() { cancelAnimationFrame(raf); ro.disconnect(); still.removeEventListener("change", go); }};
-  }};
-})();
-const dial = Gauge.make($("gauge"), {read: $("read")});
-/* the needle rests at 0 until a test runs, then settles on the finished result */
-function gauge(v, kind, unit, live) {
-  $("big").textContent = num(v); $("unit").textContent = unit;
-  $("gauge").setAttribute("aria-label", `Speed gauge: ${num(v)}, ${unit.toLowerCase()}`);
-  if (kind === "up") dial.set(v, live, Gauge.VIOLET, Gauge.BLUE); else dial.set(v, live);
-}
-const PH = {idle: "Ready", starting: "Starting…", "pausing qBittorrent": "Pausing torrents…", ping: "Measuring ping…", download: "Measuring download…", upload: "Measuring upload…", done: "Complete", error: "Test failed"};
-const place = t => String(t || "").split(" via ")[0].replace(/ \(([^)]*)\)$/, ", $1");
+const ok = v => v != null && v !== "" && !isNaN(v), num = v => ok(v) ? Number(v).toFixed(1) : "–";
+const set = (el, h) => { if (el._html !== h) { el._html = h; el.innerHTML = h; } };
 function when(iso) {
-  const d = new Date(iso), n = new Date(), y = new Date(n - 864e5);
+  const d = new Date(iso), n = new Date(), y = new Date(n); y.setDate(n.getDate() - 1);
   return [d.toDateString() === n.toDateString() ? "Today" : d.toDateString() === y.toDateString() ? "Yesterday" : d.toLocaleDateString("en-GB", {day: "numeric", month: "short"}),
     d.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"})];
 }
-let all = false, count = 0, histKey = null, startErr = "";
-function few() { $("few").className = all ? "all" : "few"; $("more").hidden = count <= 5; $("more").textContent = all ? "Show fewer" : `Show all ${count} tests`; }
-$("more").onclick = () => { all = !all; few(); };
-function showErr(t) { $("err").hidden = !t; $("err").textContent = t || ""; }
+/* "Name (Place) via Provider", as the server saves it, read as "Name, Place" */
+const place = t => String(t || "").split(" via ")[0].replace(/ \(([^)]*)\)$/, ", $1");
 
-function render(s) {
-  const ph = s.phase || "idle", run = !!s.running, h = s.history || [], last = h[0], order = ["ping", "download", "upload"], at = order.indexOf(ph);
-  order.forEach((k, i) => { $("s-" + k).className = "st" + (i === at ? " on" : at > i || ph === "done" ? " done" : ""); });
-  const saved = !run && s.down == null && last, r = saved ? last : s;
-  $("down").textContent = num(r.down); $("up").textContent = num(r.up); $("ping").textContent = num(r.ping);
-  $("restitle").textContent = run ? "Measuring now" : "Latest result";
-  const p = ph === "ping" ? .04 + s.progress * .06 : ph === "download" ? .1 + s.progress * .45 : ph === "upload" ? .55 + s.progress * .45 : ph === "done" ? 1 : 0;
-  $("bar").style.width = p * 100 + "%"; $("bar").style.background = ph === "upload" ? "#6A5FE0" : "#2998F5";
-  const srv = place(saved ? last.server : s.note);
-  $("status").textContent = run ? PH[ph] || ph : ph === "error" ? PH.error : srv || PH[ph] || ph;
-  $("pct").textContent = run ? (p ? Math.round(p * 100) + "%" : "") : ph === "done" ? "Complete" : "";
-  if (run) startErr = "";
-  showErr(s.error || startErr);
-  $("go").disabled = run; $("gol").textContent = run ? "Testing…" : "Run test";
+let S = null, hist = [], pick = null, peak = 0, all = false, startErr = "";   // hist: newest first. pick: time of the chosen test, null = the latest
+const LANES = [["ping", "Ping", "ms"], ["down", "Download", "Mbps"], ["up", "Upload", "Mbps"]], PHASE = {ping: "ping", download: "down", upload: "up"};
+const vals = k => hist.map(e => e[k]).filter(ok).map(Number), best = k => Math.max(0, ...vals(k));
+const avg = k => { const v = vals(k); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+/* download and upload share one scale, so their lengths can be compared; ping has its own */
+const scale = (k, now) => k === "ping" ? Math.max(40, best("ping"), now || 0) * 1.05 : Math.max(best("down"), best("up"), peak, hist.length ? 1 : 25) * 1.16;
 
-  if (run && (ph === "download" || ph === "upload")) gauge(s.live_mbps, ph === "upload" ? "up" : "down", "Mbps " + ph, true);
-  else if (run) gauge(0, "down", ph === "ping" ? "Measuring ping" : "Mbps");
-  else gauge(ph === "done" && s.down != null ? s.down : 0, "down", "Mbps download");
+$("lanes").innerHTML = LANES.map(([k, n, u]) => {
+  const t = c => `<div class="txt ${c}"${c ? ' aria-hidden="true"' : ""}><span class="nm">${n}</span><span class="v"><span data-v>–</span><small>${u}</small></span></div>`;
+  return `<div class="lane zero" id="l-${k}"><div class="fill"></div><canvas aria-hidden="true"></canvas>${t("")}${t("b")}<div class="mk" data-m="avg" hidden><span></span></div>${k === "ping" ? "" : '<div class="mk best" data-m="best" hidden><span></span></div>'}</div>`;
+}).join("");
 
-  const q = s.qbit_now || {};
-  $("tq").textContent = q.up == null ? "Offline" : num(q.up) + " Mbps";
-  $("tq").title = q.up == null ? "" : `Torrents: up ${num(q.up)}, down ${num(q.dl)} Mbps`;
-  const adj = ph === "done" && last && !last.qbit_paused && last.qbit_up;
-  $("adj").hidden = !adj;
-  if (adj) $("adj").textContent = `Torrents were using ${num(last.qbit_up)} up and ${num(last.qbit_dl)} down during this test, so the real line speed is about ${(last.down + last.qbit_dl).toFixed(1)} down and ${(last.up + last.qbit_up).toFixed(1)} up.`;
-
-  const key = new Date().toDateString() + h.map(e => e.time).join();
-  if (key === histKey) return; histKey = key; count = h.length;
-  $("tn").textContent = count; few();
-  $("nohist").hidden = !!count; $("table").hidden = !count; $("table").classList.toggle("short", count < 9);
-  for (const k of ["down", "up", "ping"]) {
-    const v = h.map(e => Number(e[k])).filter(x => !isNaN(x)), w = v.slice(0, 20).reverse(), lo = Math.min(...w), hi = Math.max(...w);
-    $("av-" + k).textContent = v.length ? "Average " + (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "";
-    $("sp-" + k).setAttribute("points", w.length > 1 ? w.map((x, i) => `${(4 + i * 192 / (w.length - 1)).toFixed(1)},${(30 - (x - lo) / ((hi - lo) || 1) * 24).toFixed(1)}`).join(" ") : "");
-    if (k !== "ping") $(k === "down" ? "td" : "tu").textContent = v.length ? num(Math.max(...v)) + " Mbps" : "–";
+function lane(k, v) {
+  const el = $("l-" + k), max = scale(k, v), text = num(v);
+  el._to = ok(v) ? Math.min(1, v / max) : 0; el._v = Number(v) || 0;
+  if (el._f == null || still) { el._f = el._to; fill(el); }
+  el.style.setProperty("--c", Math.max(4, text.length));
+  el.querySelectorAll("[data-v]").forEach(x => { if (x.textContent !== text) x.textContent = text; });
+  for (const [w, x, s] of [["avg", avg(k), "Usual "], ["best", best(k), "Fastest "]]) {
+    const m = el.querySelector(`[data-m=${w}]`); if (!m) continue;
+    m.hidden = hist.length < 2; m.style.left = x / max * 100 + "%"; m.firstChild.textContent = s + x.toFixed(1);
+    m.classList.toggle("l", k !== "ping" && x / max > (w === "avg" ? .3 : .6));
   }
-  $("rows").innerHTML = h.map(e => { const [d, t] = when(e.time), ok = /^https:\/\/www\.speedtest\.net\/[\w\/.-]*$/.test(e.url || "");
-    return `<tr><th scope="row"><b>${d}</b> <span class="t2">${t}</span></th><td>${num(e.down)}</td><td>${num(e.up)}</td><td>${num(e.ping)}</td><td class="wide">${esc(String(e.server || "").split(" (")[0])}</td><td class="wide tq">${e.qbit_paused ? "Paused" : e.qbit_up != null ? "↑ " + num(e.qbit_up) + " Mbps" : "–"}</td><td class="lk">${ok ? `<a href="${e.url}" target="_blank" rel="noopener" aria-label="Open this result on speedtest.net" title="Open on speedtest.net"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>` : ""}</td></tr>`; }).join("");
 }
+
+function render() {
+  const s = S, run = !!s.running, on = run ? PHASE[s.phase] : null, sel = hist.find(e => e.time === pick) || hist[0], r = run ? s : sel || {};
+  LANES.forEach(([k]) => { lane(k, r[k]); $("l-" + k).classList.toggle("on", on === k); });
+  $("lanes").classList.toggle("run", !!on);
+  $("go").disabled = run; $("go").textContent = run ? "Testing" : "Run test"; $("pause").disabled = run;
+  const state = run ? {ping: "Testing ping", down: "Testing download", up: "Testing upload"}[on] || (s.phase === "pausing qBittorrent" ? "Pausing torrents" : "Starting")
+    : sel ? when(sel.time).join(", ") + (sel === hist[0] ? ", latest test" : ", an older test") : "No tests yet";
+  if ($("status").textContent !== state) $("status").textContent = state;
+  $("pct").textContent = on ? `, ${Math.round((s.progress || 0) * 100)}%` : "";
+  const err = run ? "" : s.error || startErr; $("err").hidden = !err; $("err").textContent = err ? (s.phase === "error" ? "Test failed: " : "") + err : "";
+  const srv = place(run ? s.note : sel && sel.server), isp = String((run ? s.note : sel && sel.server) || "").split(" via ")[1];
+  let note = srv ? `Tested with ${srv}${isp ? ", over " + isp : ""}.` : run ? "Finding the nearest test server." : sel ? "" : "Run a test to see how fast this server's internet is.";
+  if (!run && sel) {
+    if (sel.qbit_paused) note += " Torrents were paused.";
+    else if (sel.qbit_up || sel.qbit_dl) note += ` Torrents were using ${num(sel.qbit_dl || 0)} down and ${num(sel.qbit_up || 0)} up, so the real line is about ${(sel.down + (sel.qbit_dl || 0)).toFixed(1)} down and ${(sel.up + (sel.qbit_up || 0)).toFixed(1)} up.`;
+  }
+  $("note").textContent = note;
+  const q = s.qbit_now || {}; $("tq").textContent = q.up == null ? "Torrents offline" : `Torrents now: ${num(q.dl)} down, ${num(q.up)} up`;
+
+  const n = hist.length; $("past").hidden = !n; if (!n) return wake();
+  $("n").textContent = n; $("bd").textContent = num(best("down")) + " Mbps"; $("bu").textContent = num(best("up")) + " Mbps";
+  const m = Math.max(1, best("down"), best("up")), i = hist.indexOf(sel), f = document.activeElement && document.activeElement.closest("[data-i]"), fi = f && [f.closest("#cols") ? "#cols" : "#rows", f.dataset.i];
+  set($("cols"), hist.slice(0, 24).map((e, j) => `<button data-i="${j}" aria-pressed="${j === i}" aria-label="${when(e.time).join(", ")}: ${num(e.down)} down, ${num(e.up)} up, ping ${num(e.ping)}"><i class="d" style="height:${(e.down || 0) / m * 100}%"></i><i class="u" style="height:${(e.up || 0) / m * 100}%"></i></button>`).reverse().join(""));
+  set($("rows"), hist.map((e, j) => { const link = /^https:\/\/www\.speedtest\.net\/[\w\/.-]*$/.test(e.url || "");
+    return `<tr data-i="${j}" class="${j === i ? "sel" : ""}"><td><button data-i="${j}" aria-pressed="${j === i}">${when(e.time).join(", ")}</button></td><td>${num(e.down)}</td><td>${num(e.up)}</td><td>${num(e.ping)}</td><td class="hs">${esc(String(e.server || "").split(" (")[0])}</td><td class="hs tq">${e.qbit_paused ? "Paused" : ok(e.qbit_up) ? num(e.qbit_up) + " up" : "–"}</td><td>${link ? `<a href="${e.url}" target="_blank" rel="noopener" aria-label="Open this result on speedtest.net">View</a>` : ""}</td></tr>`; }).join(""));
+  if (fi && !document.activeElement.closest("[data-i]")) { const b = document.querySelector(`${fi[0]} button[data-i="${fi[1]}"]`); if (b) b.focus({preventScroll: true}); }
+  $("tb").classList.toggle("few", !all); $("more").hidden = n <= 8; $("more").textContent = all ? "Show fewer" : `Show all ${n} tests`;
+  wake();
+}
+$("more").onclick = () => { all = !all; render(); };
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-i]"); if (!b || e.target.closest("a") || !S || S.running) return;
+  const i = +b.dataset.i; pick = i ? hist[i].time : null; render();
+});
+const tip = $("tip");
+document.addEventListener("pointermove", e => {
+  const b = e.target.closest && e.target.closest("#cols button"), x = b && hist[b.dataset.i]; if (!x) return tip.classList.remove("show");
+  tip.innerHTML = `<b>${when(x.time).join(", ")}</b>${num(x.down)} down, ${num(x.up)} up<br>Ping ${num(x.ping)} ms`; tip.classList.add("show");
+  tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 14) + "px"; tip.style.top = e.clientY - tip.offsetHeight - 12 + "px";
+});
+addEventListener("scroll", () => tip.classList.remove("show"), true);
+
+/* drawing: a lane slides to its new length, and the streaks inside it move only while it is being tested, faster on a faster line */
+const els = [...document.querySelectorAll(".lane")], STREAKS = Array.from({length: 70}, () => ({x: Math.random(), y: Math.random(), l: .3 + Math.random() * .7, s: .5 + Math.random()}));
+function fill(el) { el.style.setProperty("--f", el._f.toFixed(4)); el.classList.toggle("zero", !el._f); }
+function paint(el) {
+  const c = el.querySelector("canvas"), w = el.clientWidth, h = el.clientHeight, d = Math.min(2, devicePixelRatio || 1), x = c.getContext("2d");
+  if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
+  const e = (el._f || 0) * w, slant = h * .2493; if (e < 8) return;
+  x.save(); x.beginPath(); x.moveTo(0, 0); x.lineTo(e + slant, 0); x.lineTo(e, h); x.lineTo(0, h); x.clip();
+  const ink = el.id === "l-down" ? "255,255,255" : "111,182,255";
+  STREAKS.slice(0, Math.round(h / 4.5)).forEach(s => {
+    const len = s.l * Math.max(90, w * .2), px = s.x * (w + len) - len; if (px > e + slant) return;
+    const g = x.createLinearGradient(px, 0, px + len, 0); g.addColorStop(0, `rgba(${ink},0)`); g.addColorStop(1, `rgba(${ink},.55)`);
+    x.fillStyle = g; x.fillRect(px, Math.round(s.y * h), len, s.l > .8 ? 3 : 2);
+  });
+  x.restore();
+}
+let raf = 0, last = 0;
+function wake() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+function tick(t) {
+  const dt = Math.min(.05, Math.max(0, t - last) / 1000), on = !still && S && S.running && PHASE[S.phase]; last = t; raf = 0; let busy = !!on;
+  if (on) { const v = $("l-" + on)._v; STREAKS.forEach(s => { s.x += dt * s.s * (on === "ping" ? .35 : .15 + Math.min(1.6, v / 45)); if (s.x > 1) { s.x -= 1; s.y = Math.random(); } }); }
+  for (const el of els) {
+    const gap = (el._to || 0) - (el._f || 0), moving = el.id === "l-" + on;
+    if (gap) { el._f = Math.abs(gap) < .0006 ? el._to : el._f + gap * (1 - Math.exp(-dt * 7)); fill(el); busy = busy || el._f !== el._to; }
+    if (gap || moving) paint(el);
+  }
+  if (busy) raf = requestAnimationFrame(tick);
+}
+const ro = new ResizeObserver(list => list.forEach(({target: el}) => { el.style.setProperty("--h", el.clientHeight + "px"); paint(el); })); els.forEach(el => ro.observe(el));
+
 $("go").onclick = async () => {
-  $("go").disabled = true; startErr = "";
+  $("go").disabled = true; startErr = ""; pick = null; peak = 0;
   try {
     const r = await fetch("api/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pause: $("pause").checked})});
     if (!r.ok) { const j = await r.json().catch(() => ({})); startErr = j.error || "Could not start the test"; }
@@ -260,10 +189,11 @@ let seq = 0;
 async function poll() {
   clearTimeout(poll.t); const me = ++seq; let wait = 3000;
   try {
-    const s = await (await fetch("api/status", {cache: "no-store"})).json();
-    if (me !== seq) return;
-    render(s); wait = s.running ? 500 : 5000;
-  } catch (e) { if (me !== seq) return; $("go").disabled = false; $("status").textContent = "Can't reach the server, retrying…"; }
+    const s = await (await fetch("api/status", {cache: "no-store"})).json(); if (me !== seq) return;
+    const began = s.running && !(S && S.running); if (began) { pick = null; peak = 0; startErr = ""; }
+    S = s; hist = s.history || []; peak = s.running ? Math.max(peak, s.down || 0, s.up || 0) : 0;
+    render(); wait = s.running ? 500 : 5000;
+  } catch (e) { if (me !== seq) return; $("go").disabled = false; $("status").textContent = "Can't reach the server, retrying"; $("pct").textContent = ""; }
   poll.t = setTimeout(poll, wait);
 }
 poll();
