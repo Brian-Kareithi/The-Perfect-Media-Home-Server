@@ -1,97 +1,127 @@
 <div align="center">
 
-# The Perfect Media Home Server
+<h1><img src="docs/hero.webp" alt="The Perfect Media Home Server. Ask for a movie. It just appears in Jellyfin." width="100%"></h1>
 
-### <em>Ask for a movie. It just appears in Jellyfin.</em>
+[![License: MIT](https://img.shields.io/badge/license-MIT-1569C2?style=flat-square)](LICENSE)
+![Self-hosted](https://img.shields.io/badge/self--hosted-yes-13B88C?style=flat-square)
+![Docker Compose](https://img.shields.io/badge/docker-compose-2998F5?style=flat-square&logo=docker&logoColor=white)
+![Platform: Linux](https://img.shields.io/badge/platform-linux-7C83F2?style=flat-square&logo=linux&logoColor=white)
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Self-Hosted](https://img.shields.io/badge/self--hosted-yes-success)
-![Docker Compose](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
-![Platform](https://img.shields.io/badge/platform-linux-lightgrey)
+**[What it does](#what-it-does)** &nbsp;&nbsp;|&nbsp;&nbsp; **[The pages](#the-pages)** &nbsp;&nbsp;|&nbsp;&nbsp; **[Setup guide](#contents)** &nbsp;&nbsp;|&nbsp;&nbsp; **[Troubleshooting](#13-lessons-learned--troubleshooting)**
 
-**Built by [Brian Kareithi](https://github.com/Brian-Kareithi)**
+Built by [Brian Kareithi](https://github.com/Brian-Kareithi)
 
 </div>
 
----
+<br>
 
 A hands-off home media server. Someone asks for a movie or a show, and a few minutes later it is in Jellyfin, ready to stream on the TV, a phone or a laptop, at home or away. Nobody touches a torrent, renames a file or moves a folder.
 
-What makes it "perfect" is not the apps (everyone uses the same ones) but the **glue around them**:
+What makes it "perfect" is not the apps (everyone uses the same ones) but the **glue around them**.
 
-| Feature | What it actually does |
-|---|---|
-| **Self-healing downloads** | A stalled or failed download is swapped for a different release — automatically. |
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
+
+<h2 align="center" id="what-it-does">What it does</h2>
+
+| It fixes itself | |
+|:--|:--|
+| **Self-healing downloads** | A stalled or failed download is swapped for a different release, automatically. |
 | **Self-fixing imports** | Wrong episode, fake file, already-have-it: fixed automatically. What can't be fixed still gets a Discord message that says *exactly* what's wrong. |
 | **Fake-release blocking** | Malware posing as an episode, and "releases" of things that aren't out yet, are removed and blocklisted. |
+| **Auto-sorting** | Shows sort themselves into Anime / Cartoons / TV. No manual moving, ever. |
+| **Auto-cleanup** | Requests that are already fully available close themselves out. |
+
+| It survives trouble | |
+|:--|:--|
 | **Disk-loss protection** | A missing disk halts downloads instead of wrecking the library, and the pool recovers itself the moment the disk reappears. |
 | **Fast boot** | Jellyfin comes up first after a power cut. Everything else follows behind it, in waves. |
-| **Auto-sorting** | Shows sort themselves into Anime / Cartoons / TV — no manual moving, ever. |
-| **Auto-cleanup** | Requests that are already fully available close themselves out. |
-| **Daily health report** | One message every morning: all good, or exactly what is wrong. Silence means the server itself is down. |
 | **Power-cut alert** | "Power is back", with how long it was out. It knows a power cut from a normal restart. |
+
+| It keeps you informed | |
+|:--|:--|
+| **Daily health report** | One message every morning: all good, or exactly what is wrong. Silence means the server itself is down. |
 | **Task manager on the dashboard** | Click the CPU or RAM number to see which apps are using it, live. |
-| **Night mode** *(optional)* | The server sleeps at night and wakes itself up in the morning. A web page lets you stay up longer or skip a night, and charts every sleep and power cut. |
-| **Internet outage log** *(optional)* | Records every drop, sends an alert when the connection is back, and makes a PDF per day to show your provider. |
-| **Speed test, Spotify Downloader, free Live TV** *(optional)* | Extra pages in the same style, each switched on with one word in `.env`. |
-| **Terminal on your phone** *(optional)* | A shell (or Claude Code) in the browser, reachable only over your private Tailscale network. |
 
----
+| Extras, if you want them | |
+|:--|:--|
+| **Night mode** | The server sleeps at night and wakes itself up in the morning. A web page lets you stay up longer or skip a night, and charts every sleep and power cut. |
+| **Internet outage log** | Records every drop, sends an alert when the connection is back, and makes a PDF per day to show your provider. |
+| **Speed test, Spotify Downloader, free Live TV** | Extra pages in the same style, each switched on with one word in `.env`. |
+| **Terminal on your phone** | A shell (or Claude Code) in the browser, reachable only over your private Tailscale network. |
 
-<h2 align="center">Contents</h2>
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
-<details>
-<summary><strong>14 sections — click to expand</strong></summary>
+<h2 align="center" id="the-pages">The pages</h2>
+<p align="center"><em>Clear glass over soft blue light, on a PC or a phone.</em></p>
+
+<p align="center"><img src="docs/dashboard.webp" alt="The Homepage dashboard: a card with live numbers for every app" width="100%"></p>
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="#night-sleep"><img src="docs/night-sleep.webp" alt="The Uptime page with tonight's sleep time and a strip for each day"></a><br><strong>Night sleep and uptime</strong><br>When it sleeps tonight, and every power cut so far.</td>
+<td width="50%" valign="top"><a href="#speedtest-internet-outages-and-spotify-downloader"><img src="docs/speedtest.webp" alt="The Speedtest page with its dial and past results"></a><br><strong>Speedtest</strong><br>The line itself, without your Wi-Fi in the way.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="#speedtest-internet-outages-and-spotify-downloader"><img src="docs/internet-outages.webp" alt="The Internet Outages page with a rating for each day"></a><br><strong>Internet Outages</strong><br>Every drop, rated by day, with a PDF for your provider.</td>
+<td width="50%" valign="top"><a href="#speedtest-internet-outages-and-spotify-downloader"><img src="docs/spotify-downloader.webp" alt="The Spotify Downloader page with a playlist downloading"></a><br><strong>Spotify Downloader</strong><br>Paste a link, get the songs in your library.</td>
+</tr>
+</table>
+
+<p align="center"><sub>The numbers in these pictures are made up.</sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
+
+<h2 align="center" id="contents">Setup guide</h2>
+<p align="center"><em>Follow it top to bottom the first time. After that, jump to what you need.</em></p>
+
+<table>
+<tr><th align="left" width="33%">Build it</th><th align="left" width="33%">Set it up</th><th align="left" width="33%">Live with it</th></tr>
+<tr>
+<td valign="top">
 
 1. [How it fits together](#1-how-it-fits-together)
 2. [Hardware](#2-hardware)
 3. [Install the OS and Docker](#3-install-the-os-and-docker)
 4. [Disks: pool them with mergerfs](#4-disks-pool-them-with-mergerfs)
 5. [Get this repo and fill in `.env`](#5-get-this-repo-and-fill-in-env)
+
+</td>
+<td valign="top">
+
 6. [Start the stack](#6-start-the-stack)
 7. [Set up each app (in this order)](#7-set-up-each-app-in-this-order)
 8. [Install the automation](#8-install-the-automation)
 9. [Discord alerts](#9-discord-alerts)
 10. [Dashboard and monitoring](#10-dashboard-and-monitoring)
+
+</td>
+<td valign="top">
+
 11. [Watching from outside the house](#11-watching-from-outside-the-house)
 12. [Optional extras](#12-optional-extras)
 13. [Lessons learned / troubleshooting](#13-lessons-learned--troubleshooting)
 14. [Day-to-day](#14-day-to-day)
 
-</details>
+</td>
+</tr>
+</table>
 
----
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="1-how-it-fits-together">1. How it fits together</h2>
 <p align="center"><em>One request in, one stream out — here's everything that happens in between.</em></p>
 
-```
-                    ┌────────────┐
-   you / family ──▶ │   Seerr    │  "I want to watch X"   (request page, :5055)
-                    └─────┬──────┘
-             movies       │       shows
-          ┌───────────────┴───────────────┐
-    ┌─────▼─────┐                   ┌─────▼─────┐
-    │  Radarr   │                   │  Sonarr   │   decide WHICH release to get
-    └─────┬─────┘                   └─────┬─────┘
-          │        ┌─────────────┐        │
-          └──────▶ │  Prowlarr   │ ◀──────┘        searches the indexers
-                   │ + FlareSolverr                 (Cloudflare helper)
-                   └──────┬──────┘
-                   ┌──────▼──────┐
-                   │ qBittorrent │                  downloads to /data/Downloads
-                   └──────┬──────┘
-                          │ hardlink (instant, no extra space, keeps seeding)
-                   ┌──────▼──────┐
-                   │  /data/...  │  Movies · TV · Anime · Cartoons · Music
-                   └──────┬──────┘
-                   ┌──────▼──────┐
-                   │  Jellyfin   │                  streams it (:8096)
-                   └─────────────┘
+<p align="center"><img src="docs/flow.webp" alt="Seerr takes the request. Radarr (movies) or Sonarr (shows) picks a release. Prowlarr searches the sites. qBittorrent downloads it. It is linked into your library, and Jellyfin streams it." width="100%"></p>
 
-   around it:  scripts/ (automation)  ·  Homepage (dashboard)  ·  Uptime Kuma
-               Discord (alerts)       ·  Tailscale (remote access)
-```
+1. **Seerr** is the request page. You or your family search for a title and press *Request*.
+2. **Radarr** (movies) or **Sonarr** (shows) decides which release to get.
+3. **Prowlarr** searches the indexers for them, with FlareSolverr's help where Cloudflare is in the way.
+4. **qBittorrent** downloads it to `/data/Downloads`.
+5. The file is **hardlinked** into Movies, TV, Anime, Cartoons or Music: instant, no extra space, and it keeps seeding.
+6. **Jellyfin** streams it.
+
+Around that sit the scripts (automation), Homepage (dashboard), Uptime Kuma (monitoring), Discord (alerts) and Tailscale (remote access).
+
 
 | App | Port | Job |
 |---|---|---|
@@ -113,9 +143,12 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 | Spotify Downloader | 8795 | Paste a Spotify link, get the songs in your library (optional) |
 | Web terminal | 7681 | A shell in the browser, tailnet only (optional) |
 
-> **Note:** Only download what you have the right to. The automation works the same whatever your indexers are.
+> [!NOTE]
+> Only download what you have the right to. The automation works the same whatever your indexers are.
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="2-hardware">2. Hardware</h2>
 <p align="center"><em>Nothing fancy required — an old office PC does the job.</em></p>
@@ -129,7 +162,9 @@ Nothing special. The original runs on an old office PC:
 - **Media disks:** as many as you like, any sizes, mixed. They're pooled into one big folder.
 - **Network:** wired Ethernet. A UPS is nice if power cuts are common.
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="3-install-the-os-and-docker">3. Install the OS and Docker</h2>
 <p align="center"><em>The boring part. Done once, never again.</em></p>
@@ -164,7 +199,9 @@ sudo ufw allow in on tailscale0                                  # your tailnet 
 
 Give the server a **fixed IP** (a DHCP reservation in your router is easiest) so the address never changes.
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="4-disks-pool-them-with-mergerfs">4. Disks: pool them with mergerfs</h2>
 <p align="center"><em>Many disks, one folder, zero juggling.</em></p>
@@ -173,7 +210,8 @@ mergerfs shows several disks as **one folder** (`/mnt/media`). Each file lives w
 
 ### 4.1 Format and mount each media disk
 
-**Warning:** this **erases** the disks. Check the names with `lsblk` first: don't format your system disk.
+> [!WARNING]
+> This **erases** the disks. Check the names with `lsblk` first: don't format your system disk.
 
 ```bash
 lsblk -o NAME,SIZE,MODEL,MOUNTPOINT
@@ -211,7 +249,8 @@ sudo systemctl daemon-reload && sudo mount -a
 df -h /mnt/media            # should show the total of all disks
 ```
 
-**Removing a disk:** copy its files to the others first (`rsync -aHAX`, the `H` keeps hardlinks), then take it out of the mergerfs line **and** remove its `x-systemd.requires-mounts-for` **and** its own fstab line. If you forget one, the pool won't mount and the guard keeps the downloads stopped.
+> [!CAUTION]
+> **Removing a disk:** copy its files to the others first (`rsync -aHAX`, the `H` keeps hardlinks), then take it out of the mergerfs line **and** remove its `x-systemd.requires-mounts-for` **and** its own fstab line. If you forget one, the pool won't mount and the guard keeps the downloads stopped.
 
 Adding a disk later: format it, add its fstab line, add `:/mnt/diskN` to the mergerfs line and a matching `x-systemd.requires-mounts-for`, then reboot.
 
@@ -237,9 +276,12 @@ Inside the containers `/mnt/media` is always called **`/data`**:
 └── Music/               Lidarr's library      ─┘
 ```
 
-**Why one shared `/data`:** a hardlink only works inside one filesystem that the app can see as a whole. qBittorrent, Sonarr and Radarr all mount the *same* folder at the *same* path. Then an import is an instant hardlink, not a 40 GB copy, and you never need "remote path mappings".
+> [!IMPORTANT]
+> **Why one shared `/data`:** a hardlink only works inside one filesystem that the app can see as a whole. qBittorrent, Sonarr and Radarr all mount the *same* folder at the *same* path. Then an import is an instant hardlink, not a 40 GB copy, and you never need "remote path mappings".
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="5-get-this-repo-and-fill-in-env">5. Get this repo and fill in <code>.env</code></h2>
 <p align="center"><em>Five minutes of typing. Then it's hands-off.</em></p>
@@ -255,9 +297,12 @@ mkdir -p ~/.local/state/media-server/{power,night-sleep,speedtest,outages,spotif
 
 Fill in at least `PUID`, `PGID` (from `id`), `TZ`, `RENDER_GID` / `VIDEO_GID` (from `getent group render video`), `APPDATA`, `MEDIA_POOL`, `STATE_DIR` (replace `YOUR_USER`) and `SYSTEM_DISK` (from `lsblk`). The API keys and the Discord webhook come later, once the apps are running.
 
-`.env` is git-ignored: your keys never end up on GitHub.
+> [!TIP]
+> `.env` is git-ignored: your keys never end up on GitHub.
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="6-start-the-stack">6. Start the stack</h2>
 <p align="center"><em>One command. Eleven containers.</em></p>
@@ -270,7 +315,9 @@ docker compose ps          # everything should be "running"
 
 Open `http://SERVER-IP:PORT` for each app (ports in the [table above](#1-how-it-fits-together)).
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="7-set-up-each-app-in-this-order">7. Set up each app (in this order)</h2>
 <p align="center"><em>The only real manual work in this whole project.</em></p>
@@ -387,7 +434,9 @@ Root folder `/data/Music`, download client qBittorrent with category `music`. **
 
 Now try it: request a movie in Seerr and watch it go Radarr → qBittorrent → Jellyfin.
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="8-install-the-automation">8. Install the automation</h2>
 <p align="center"><em>This is the part that makes it "perfect."</em></p>
@@ -426,7 +475,9 @@ ls ~/.local/state/media-server/                      # script logs + state
 ./scripts/stuck-torrent-replacer.py --dry-run        # what would it replace right now?
 ```
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="9-discord-alerts">9. Discord alerts</h2>
 <p align="center"><em>Pinged only when it's actually worth your attention.</em></p>
@@ -456,9 +507,12 @@ Every alert from the scripts is a small card with an icon, a colour and the logo
 
 Each alert is sent with a plain line of text and an emoji, so phone notifications are easy to read. The line is removed about 5 seconds later, so the channel shows only the card. The icons are linked from this repo on GitHub, not attached. To use your own, change `ICONS` in the script to a public address.
 
-**Want to know while the power is still out?** A server without power can't send anything, so something outside the house has to notice. Create a free check on [healthchecks.io](https://healthchecks.io), connect it to Discord there, and put its ping URL in `.env` as `HC_PING_URL`. If you use night sleep, set the check's schedule to your waking hours.
+> [!TIP]
+> **Want to know while the power is still out?** A server without power can't send anything, so something outside the house has to notice. Create a free check on [healthchecks.io](https://healthchecks.io), connect it to Discord there, and put its ping URL in `.env` as `HC_PING_URL`. If you use night sleep, set the check's schedule to your waking hours.
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="10-dashboard-and-monitoring">10. Dashboard and monitoring</h2>
 <p align="center"><em>Everything, at a glance.</em></p>
@@ -480,7 +534,9 @@ Delete both files if you prefer Homepage's default look. Edit `widgets.yaml` to 
 
 Add an **HTTP** monitor per app (`http://host.docker.internal:8096/health` for Jellyfin, `http://sonarr:8989/ping`, `http://radarr:7878/ping`, `http://seerr:5055`, `http://qbittorrent:8080` ...). Interval 60 s, 3 retries, Discord notification. Then create a **status page** with the slug `media-server` and put all monitors on it: the dashboard card reads it from there. Expect Jellyfin to show a few minutes of "down" after each reboot while it starts.
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="11-watching-from-outside-the-house">11. Watching from outside the house</h2>
 <p align="center"><em>Your library, wherever you are.</em></p>
@@ -496,7 +552,9 @@ Install Tailscale on your phone/laptop and log in with the same account. Jellyfi
 
 Apps: the official **Jellyfin** apps (Android, iOS, Android TV, Fire TV, web). Web plugins (like the Moonglass theme [below](#jellyfin-plugins-worth-adding)) only show in the official apps, because those load Jellyfin's web interface. Third-party players (Findroid, Streamyfin, Infuse ...) draw their own screens.
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="12-optional-extras">12. Optional extras</h2>
 <p align="center"><em>Nice-to-haves, not need-to-haves.</em></p>
@@ -519,6 +577,8 @@ Open `http://SERVER-IP:8797` to stay up longer, skip tonight, or sleep in a few 
 
 The same page shows the past: each day as a 24-hour strip (on, asleep, power cut), power uptime, time lost, and a log you can filter and export. There is a ready-made dashboard card at the bottom of [`homepage/services.yaml`](homepage/services.yaml). From the command line, `touch ~/.night-sleep-skip` skips one night. The page has no login, so keep it on your home network and tailnet.
 
+![The Uptime and night sleep page](docs/night-sleep.webp)
+
 Everything on the server is offline while it sleeps. That is also why the daily search and health check run at 09:00 and 09:30: if your wake time is later, move them in `scripts/install.sh`.
 
 *Updating from the older version with `night-sleep.sh`?* Run the installer again, it replaces the old timer. After any update, run `sudo systemctl restart night-sleep`, `docker compose up -d` and `docker restart sleepctl` to load the new version.
@@ -540,11 +600,11 @@ Then remove the `#` signs of their cards in [`homepage/services.yaml`](homepage/
 
 **Speedtest** (`:8770`) runs Ookla's test from the server itself, so it shows your line without your Wi-Fi in the way. It can pause qBittorrent during the test and start it again afterwards. By running a test you accept [Ookla's terms](https://www.speedtest.net/about/eula) (personal use).
 
-![The Speedtest page](docs/speedtest.png)
+![The Speedtest page](docs/speedtest.webp)
 
 **Internet Outages** (`:8099`) checks the connection every 5 seconds and measures packet loss. After a drop you get a Discord alert with how long it lasted. Each day gets a rating and a PDF report (also saved in `STATE_DIR/outages/reports`) you can send to your provider. Put your router's address in `.env` as `ROUTER_ADDRESS` and the page can tell a fault at home from a fault at the provider. Time when the server was off is not measured and counts as online.
 
-![The Internet Outages page](docs/internet-outages.png)
+![The Internet Outages page](docs/internet-outages.webp)
 
 **Spotify Downloader** (`:8795`) takes a link to a playlist, album, song or artist, finds the songs on YouTube Music with [spotDL](https://github.com/spotDL/spotify-downloader) and saves them in `/data/Music` with the same folder names as Lidarr. Songs you already have are skipped, and playlists show up in Jellyfin. The shared key it comes with is often blocked, so make your own free one: create an app on [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and fill in `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`. If downloads stop working one day, YouTube changed something. Update it with:
 
@@ -552,9 +612,7 @@ Then remove the `#` signs of their cards in [`homepage/services.yaml`](homepage/
 docker compose build --no-cache --pull spotweb && docker compose up -d
 ```
 
-![The Spotify Downloader page](docs/spotify-downloader.png)
-
-*(The numbers in these pictures are made up.)*
+![The Spotify Downloader page](docs/spotify-downloader.webp)
 
 ### Live stats on your own website
 
@@ -612,7 +670,9 @@ A dark glass theme with a floating navbar, a Netflix-style banner with trailers 
 
 *Used Media Bar Enhanced or a custom CSS theme before?* Uninstall the first and empty the box in **Dashboard → Branding**, because Moonglass replaces both. Keep **File Transformation** if you use Intro Skipper. If the new look shows in the browser but not in the phone app, clear the app's cache (Android: App info → Storage → Clear cache).
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="13-lessons-learned--troubleshooting">13. Lessons learned / troubleshooting</h2>
 <p align="center"><em>Mistakes made so you don't have to make them too.</em></p>
@@ -643,7 +703,9 @@ Things that went wrong on the original server, so they don't go wrong on yours:
 | Discord webhook returns 403 from a script | Discord blocks Python's default User-Agent. The scripts send their own (see `common.py`). |
 | Pasted a magnet and it's stuck at 0% | Its trackers are often dead. In qBittorrent: right-click → *Edit trackers*, add a few live public trackers (search "newTrackon"). |
 
----
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <h2 align="center" id="14-day-to-day">14. Day-to-day</h2>
 <p align="center"><em>What's left to do once it's running. Not much.</em></p>
@@ -660,9 +722,13 @@ docker logs -f --tail 100 sonarr
 docker compose stop && sudo tar czf ~/appdata-$(date +%F).tar.gz -C "$(grep ^APPDATA= .env | cut -d= -f2)" . && docker compose start
 ```
 
-The media itself is replaceable (it can be re-downloaded). `APPDATA` is your watch history, users, requests and settings: back that up somewhere else (another disk, cloud).
+> [!IMPORTANT]
+> The media itself is replaceable (it can be re-downloaded). `APPDATA` is your watch history, users, requests and settings: back that up somewhere else (another disk, cloud).
 
 ### Repo layout
+
+<details>
+<summary>Show every folder</summary>
 
 ```
 .
@@ -697,7 +763,11 @@ The media itself is replaceable (it can be re-downloaded). `APPDATA` is your wat
 └── homepage/                 dashboard config, theme and popups
 ```
 
----
+</details>
+
+<p align="right"><sub><a href="#contents">Back to contents</a></sub></p>
+
+<p align="center"><img src="docs/wave.svg" alt="" width="100%"></p>
 
 <div align="center">
 
