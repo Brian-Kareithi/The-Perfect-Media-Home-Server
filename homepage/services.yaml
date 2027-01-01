@@ -178,3 +178,17 @@
     #           label: Uptime 30d
     #           format: float
     #           suffix: '%'
+    # Coolify, if you run it: the popup lists your deployed apps. Put COOLIFY_API_KEY in .env
+    # - Coolify:
+    #     href: http://{{HOMEPAGE_VAR_SERVER}}:8000
+    #     description: App deployments
+    #     icon: coolify
+    #     widget:
+    #       type: customapi
+    #       url: http://host.docker.internal:8000/api/v1/resources
+    #       headers:
+    #         Authorization: Bearer {{HOMEPAGE_VAR_COOLIFY_KEY}}
+    #       mappings:
+    #         - field: length
+    #           label: Apps
+    #           format: number

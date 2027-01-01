@@ -20,7 +20,8 @@
     "Spotify Downloader": "Paste a Spotify playlist, album or track link and it downloads the songs into the Music library. Playlists show up in Jellyfin.",
     "Speedtest": "Runs an Ookla speed test from this server and keeps a history of results.",
     "Internet Outages": "A log of when the home internet connection dropped and for how long.",
-    "Night sleep": "How long the server has been on and when it sleeps tonight. Open it to stay up longer, cancel tonight's sleep, change the sleep times or restart the server.",
+    "Night sleep": "How long the server has been on and when it sleeps tonight. Open it to stay up longer, cancel tonight's sleep, change the sleep times or restart this page.",
+    "Coolify": "Self-hosted platform for deploying your own apps and websites.",
     "FlareSolverr": "Gets Prowlarr past Cloudflare's \"are you human\" pages."
   };
 
@@ -214,6 +215,58 @@
     }
   }
 
+  /* ---------- Coolify ---------------------------------------------------- */
+
+  function coolStatus(s) {
+    s = String(s || "unknown");
+    var state = s.split(":")[0], health = s.split(":")[1];
+    var map = { running: "Running", exited: "Stopped", restarting: "Restarting", starting: "Starting", degraded: "Degraded" };
+    var cls = state === "running" ? (health === "unhealthy" ? "is-warn" : "is-good") : state === "exited" ? "is-bad" : "is-warn";
+    return { text: (map[state] || state) + (health && health !== "unknown" ? " · " + health : ""), cls: cls };
+  }
+
+  function coolDomains(r) {
+    var out = [];
+    try {
+      var d = typeof r.docker_compose_domains === "string" ? JSON.parse(r.docker_compose_domains) : r.docker_compose_domains;
+      Object.keys(d || {}).forEach(function (k) { if (d[k] && d[k].domain) out = out.concat(String(d[k].domain).split(",")); });
+    } catch (e) { /* ignore */ }
+    if (r.fqdn) out = out.concat(String(r.fqdn).split(","));
+    return out.map(function (x) { return x.trim().replace(/^https?:\/\//, "").replace(/\/$/, ""); }).filter(Boolean);
+  }
+
+  function renderCoolify(box, list) {
+    list = Array.isArray(list) ? list : [];
+    box.innerHTML = "";
+    var running = list.filter(function (r) { return /^running/.test(r.status || ""); }).length;
+    head(box, "Deployed apps", list.length ? running + " of " + list.length + " running" : "", running === list.length ? "is-good" : "is-warn");
+    if (!list.length) return empty(box, "Nothing deployed in Coolify yet.");
+    list.forEach(function (r) {
+      var st = coolStatus(r.status);
+      var row = el("div", "live-row");
+      row.appendChild(el("div", "live-avatar", (r.name || "?").charAt(0).toUpperCase()));
+      var body = el("div", "live-body");
+      var top = el("div", "live-top");
+      top.appendChild(el("span", "live-name", r.name || r.uuid));
+      top.appendChild(el("span", "live-pill " + st.cls, st.text));
+      body.appendChild(top);
+      var doms = coolDomains(r);
+      if (doms.length) body.appendChild(el("div", "live-title live-mono", doms[0]));
+      var bits = [
+        r.type && r.type.charAt(0).toUpperCase() + r.type.slice(1),
+        r.build_pack === "dockercompose" ? "Docker Compose" : r.build_pack,
+        r.git_branch && r.git_repository ? String(r.git_repository).replace(/^https?:\/\/github\.com\//, "") + "@" + r.git_branch : null
+      ].filter(Boolean);
+      var foot = el("div", "live-meta");
+      foot.appendChild(el("span", null, bits.join(" · ")));
+      var when = r.last_online_at && /^running/.test(r.status || "") ? null : r.last_online_at;
+      if (when) foot.appendChild(el("span", "live-num", "seen " + ago(Date.parse(when))));
+      body.appendChild(foot);
+      row.appendChild(body);
+      box.appendChild(row);
+    });
+  }
+
   /* ---------- Uptime Kuma ------------------------------------------------ */
 
   function renderKuma(box, page, beats) {
@@ -265,6 +318,11 @@
       label: "Connection", every: 30000, hideStats: true,
       load: function () { return getJSON(proxy("Monitoring", "Internet Outages")); },
       render: renderOutages
+    },
+    "Coolify": {
+      label: "Deployed apps", every: 15000, hideStats: true,
+      load: function () { return getJSON(proxy("Monitoring", "Coolify")); },
+      render: renderCoolify
     },
     "Uptime Kuma": {
       label: "Monitors", every: 30000, hideStats: true,
