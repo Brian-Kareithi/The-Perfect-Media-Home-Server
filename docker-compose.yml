@@ -133,6 +133,7 @@ services:
       HOMEPAGE_VAR_LIDARR_KEY: ${LIDARR_API_KEY:-}
       HOMEPAGE_VAR_PROWLARR_KEY: ${PROWLARR_API_KEY}
       HOMEPAGE_VAR_SEERR_KEY: ${SEERR_API_KEY}
+      HOMEPAGE_VAR_COOLIFY_KEY: ${COOLIFY_API_KEY:-}
     volumes:
       - ${APPDATA}/homepage:/app/config
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -251,6 +252,29 @@ services:
       - ${MEDIA_POOL}/Music:/music
     networks: [media-net]
     ports: ["8795:8795"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+  homelab-stats:                    # profile: stats
+    profiles: [stats]
+    build: ./homelab-stats
+    image: media-server/homelab-stats
+    container_name: homelab-stats
+    environment:
+      STATS_TOKEN: ${STATS_TOKEN:-}         # required: it won't start without one
+      DISPLAY_HOSTNAME: ${STATS_NAME:-homelab}
+      HOMEPAGE_VAR_JELLYFIN_KEY: ${JELLYFIN_API_KEY}
+      HOMEPAGE_VAR_SONARR_KEY: ${SONARR_API_KEY}
+      HOMEPAGE_VAR_RADARR_KEY: ${RADARR_API_KEY}
+      HOMEPAGE_VAR_LIDARR_KEY: ${LIDARR_API_KEY:-}
+      HOMEPAGE_VAR_PROWLARR_KEY: ${PROWLARR_API_KEY}
+      HOMEPAGE_VAR_SEERR_KEY: ${SEERR_API_KEY}
+    volumes:
+      - ${APPDATA}/homepage/services.yaml:/config/services.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${MEDIA_POOL}:/mnt/media:ro
+    networks: [media-net]
+    ports: ["127.0.0.1:8787:8787"]  # this machine only: publish it yourself (see the guide)
     extra_hosts: ["host.docker.internal:host-gateway"]
     restart: unless-stopped
 
