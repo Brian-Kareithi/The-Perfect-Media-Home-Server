@@ -706,7 +706,11 @@ def delete_job(jid: str):
 def stats():
     with lock:
         vals = list(jobs.values())
+        # what the dashboard card shows: the running download, or else the next in line
+        j = next((j for s in ("running", "queued") for j in vals if j["status"] == s), None)
         return {
+            "now": j and {"name": j["name"], "cover": j.get("cover"), "status": j["status"], "total": j["total"],
+                          "done": j["done"] + j["skipped"] + j["failed"]},
             "active": sum(j["status"] in ("queued", "running") for j in vals),
             "tracks": sum(j["done"] for j in vals),
             "playlists": len(list(PLAYLISTS.glob("*.m3u8"))),

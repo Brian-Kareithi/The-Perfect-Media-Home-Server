@@ -1,5 +1,7 @@
-/* Service details popup
-   Click a service card -> popup with what the service is for, live stats, address and an Open button.
+/* Homepage, "Ice Glass" look: drawn cards, the sea behind them, and the popups.
+   Copy to APPDATA/homepage/custom.js. The styles are in custom.css.
+
+   Popups first.    Click a card -> popup with what the service is for, live stats, address and an Open button.
    Some services get a richer live section (LIVE below), fed through Homepage's own proxy so no API key
    ever reaches the browser.
    Ctrl/Cmd/Shift-click or middle-click still opens the service directly. */
@@ -25,7 +27,8 @@
     "FlareSolverr": "Gets Prowlarr past Cloudflare's \"are you human\" pages."
   };
 
-  var overlay, panel, liveTimer, sectionTimer, current;
+  var X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+  var overlay, panel, liveTimer, sectionTimer, current, opener;
 
   /* ---------- helpers ---------------------------------------------------- */
 
@@ -311,25 +314,25 @@
   var LIVE = {
     "Jellyfin": {
       label: "Who's watching", every: 5000, hideBars: true,
-      load: function () { return getJSON(proxy("Media", "Jellyfin", "SessionsV2")); },
+      load: function () { return getJSON(proxy(groupOf("Jellyfin", "Media"), "Jellyfin", "SessionsV2")); },
       render: renderJellyfin
     },
     "Internet Outages": {
       label: "Connection", every: 30000, hideStats: true,
-      load: function () { return getJSON(proxy("Monitoring", "Internet Outages")); },
+      load: function () { return getJSON(proxy(groupOf("Internet Outages", "Monitoring"), "Internet Outages")); },
       render: renderOutages
     },
     "Coolify": {
       label: "Deployed apps", every: 15000, hideStats: true,
-      load: function () { return getJSON(proxy("Monitoring", "Coolify")); },
+      load: function () { return getJSON(proxy(groupOf("Coolify", "Monitoring"), "Coolify")); },
       render: renderCoolify
     },
     "Uptime Kuma": {
       label: "Monitors", every: 30000, hideStats: true,
       load: function () {
         return Promise.all([
-          getJSON(proxy("Monitoring", "Uptime Kuma", "status_page")),
-          getJSON(proxy("Monitoring", "Uptime Kuma", "heartbeat"))
+          getJSON(proxy(groupOf("Uptime Kuma", "Monitoring"), "Uptime Kuma", "status_page")),
+          getJSON(proxy(groupOf("Uptime Kuma", "Monitoring"), "Uptime Kuma", "heartbeat"))
         ]);
       },
       render: function (box, d) { renderKuma(box, d[0] || {}, d[1] || {}); },
@@ -388,9 +391,9 @@
     if (!current) return;
     var card = findCard(current.name);
     var box = panel.querySelector(".svc-pop-stats");
-    if (!card || !box) return;
+    if (!card || !box || box.querySelector("details[open]")) return;      // an opened error stays open
     var parts = Array.prototype.filter.call(card.children, function (c) {
-      return !c.classList.contains("service-title");
+      return !c.classList.contains("service-title") && !c.classList.contains("ice");
     });
     box.innerHTML = "";
     parts.forEach(function (p) {
@@ -403,6 +406,7 @@
 
   function open(card) {
     if (!overlay) build();
+    if (overlay.hidden) opener = document.activeElement;
     var li = card.closest("li.service");
     var name = li ? li.getAttribute("data-name") : "";
     var link = card.querySelector("a[href]");
@@ -416,11 +420,11 @@
     panel.className = "svc-pop" + (def && def.hideStats ? " no-stats" : "") + (def && def.hideBars ? " no-bars" : "");
     var hd = el("div", "svc-pop-head");
     var icon = el("div", "svc-pop-icon");
-    if (iconEl) icon.innerHTML = iconEl.innerHTML;
+    icon.innerHTML = iconHTML(name, iconEl);
     var titles = el("div", "svc-pop-titles");
     titles.appendChild(el("h3", "svc-pop-name", name));
     if (descEl) titles.appendChild(el("p", "svc-pop-desc", descEl.textContent));
-    var x = el("button", "svc-pop-x", "×");
+    var x = el("button", "svc-pop-x"); x.innerHTML = X_SVG;
     x.setAttribute("aria-label", "Close");
     x.addEventListener("click", close);
     hd.appendChild(icon); hd.appendChild(titles); hd.appendChild(x);
@@ -447,18 +451,15 @@
     }
 
     var actions = el("div", "svc-pop-actions");
-    var closeBtn = el("button", "svc-pop-btn svc-pop-btn-ghost", "Close");
-    closeBtn.addEventListener("click", close);
-    actions.appendChild(closeBtn);
     if (href) {
-      var go = el("a", "svc-pop-btn svc-pop-btn-primary", "Open " + name + " ↗");
+      var go = el("a", "svc-pop-btn svc-pop-btn-primary", "Open " + name);
       go.href = href;
       go.target = "_blank";
       go.rel = "noreferrer";
       go.addEventListener("click", function () { go.textContent = "Opening " + name + "…"; go.classList.add("is-opening"); setTimeout(function () { if (go.isConnected) close(); }, 1200); });
       actions.appendChild(go);
     }
-    panel.appendChild(actions);
+    if (href) panel.appendChild(actions);
 
     refreshStats();
     clearInterval(liveTimer);
@@ -471,7 +472,7 @@
 
     overlay.hidden = false;
     document.documentElement.classList.add("svc-pop-open");
-    (panel.querySelector(".svc-pop-btn-primary") || closeBtn).focus();
+    (panel.querySelector(".svc-pop-btn-primary") || x).focus();
   }
 
   function close() {
@@ -481,15 +482,15 @@
     clearInterval(liveTimer);
     clearInterval(sectionTimer);
     document.documentElement.classList.remove("svc-pop-open");
+    if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
   }
 
   document.addEventListener("click", function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     var card = e.target.closest && e.target.closest("#layout-groups .service-card");
     if (!card) return;
-    // let the in-card controls (e.g. Jellyfin pause / stop) keep working
-    var a = e.target.closest("a");
-    if (!a && e.target.closest("button, svg, input, select")) return;
+    var pp = e.target.closest(".ice-pp");       // pause / play on the Jellyfin card
+    if (pp) { e.preventDefault(); e.stopPropagation(); return playPause(pp); }
     e.preventDefault();
     e.stopPropagation();
     open(card);
@@ -591,6 +592,7 @@
 
   function openStorage() {
     if (!overlay) build();
+    if (overlay.hidden) opener = document.activeElement;
     current = { name: "Storage" };
     panel.innerHTML = "";
     panel.className = "svc-pop no-stats stor-pop";
@@ -599,7 +601,7 @@
     var titles = el("div", "svc-pop-titles");
     titles.appendChild(el("h3", "svc-pop-name", "Storage"));
     titles.appendChild(el("p", "svc-pop-desc", "Free space on every media disk"));
-    var x = el("button", "svc-pop-x", "×");
+    var x = el("button", "svc-pop-x"); x.innerHTML = X_SVG;
     x.setAttribute("aria-label", "Close");
     x.addEventListener("click", close);
     hd.appendChild(icon); hd.appendChild(titles); hd.appendChild(x);
@@ -611,19 +613,13 @@
     live.appendChild(loading());
     panel.appendChild(live);
 
-    var actions = el("div", "svc-pop-actions");
-    var closeBtn = el("button", "svc-pop-btn svc-pop-btn-ghost stor-close", "Close");
-    closeBtn.addEventListener("click", close);
-    actions.appendChild(closeBtn);
-    panel.appendChild(actions);
-
     clearInterval(liveTimer);
     clearInterval(sectionTimer);
     refreshSection();
     sectionTimer = setInterval(refreshSection, LIVE.Storage.every);
     overlay.hidden = false;
     document.documentElement.classList.add("svc-pop-open");
-    closeBtn.focus();
+    x.focus();
   }
 
   /* ---------- CPU / RAM popup: what is using them ------------
@@ -682,7 +678,7 @@
     show.forEach(function (a) {
       var label = CARDS[a.name] || a.name, src = CARDS[a.name] && findCard(CARDS[a.name]);
       var row = el("div", "stor-row"), ic = el("div", "stor-ic"), pic = src && src.querySelector(".service-icon");
-      if (pic) ic.innerHTML = pic.innerHTML; else ic.innerHTML = APP_SVG;
+      ic.innerHTML = pic ? iconHTML(label, pic) : APP_SVG;
       var body = el("div", "stor-body"), t = el("div", "stor-top"), meta = el("div", "stor-meta");
       t.appendChild(el("span", "stor-name", label));
       t.appendChild(el("span", "stor-free", cpu ? share(a.cpu) : gib(a.mem)));
@@ -705,6 +701,7 @@
 
   function openTasks(by) {
     if (!overlay) build();
+    if (overlay.hidden) opener = document.activeElement;
     taskBy = by;
     current = { name: "Task Manager" };
     panel.innerHTML = "";
@@ -714,7 +711,7 @@
     icon.innerHTML = by === "cpu" ? CPU_SVG : RAM_SVG;
     titles.appendChild(el("h3", "svc-pop-name", by === "cpu" ? "CPU" : "RAM"));
     titles.appendChild(el("p", "svc-pop-desc", by === "cpu" ? "What is using the processor" : "What is using the memory"));
-    var x = el("button", "svc-pop-x", "×");
+    var x = el("button", "svc-pop-x"); x.innerHTML = X_SVG;
     x.setAttribute("aria-label", "Close");
     x.addEventListener("click", close);
     hd.appendChild(icon); hd.appendChild(titles); hd.appendChild(x);
@@ -789,6 +786,500 @@
     } else if (tries < 80) setTimeout(function () { markTile(tries + 1); }, 250);
   })(0);
 
+  /* ==========================================================================
+     The cards. Homepage keeps drawing its own cards and refreshing its own numbers;
+     each one gets a drawn face (.ice) on top, and custom.css hides the plain version.
+     Numbers come from the hidden original where it has them, and from Homepage's own
+     proxy for the rest (now playing, monitors, drops, sleep time, current playlist).
+     If this script fails, the plain cards stay visible.
+     ========================================================================== */
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many || one + "s"); }
+  function num(v) { return parseFloat(String(v || "").replace(/[^\d.-]/g, "")); }
+  function li(name) { return document.querySelector('#layout-groups li.service[data-name="' + CSS.escape(name) + '"]'); }
+
+  // the name of the group a card sits in, so cards can be moved between groups in services.yaml
+  function groupOf(name, fallback) {
+    var c = li(name), g = c && c.closest(".services-group"), h = g && g.querySelector(".service-group-name");
+    return h ? h.textContent.trim() : fallback;
+  }
+
+  // the numbers Homepage shows on a card, by their label: {wanted: "3", queued: "0"}
+  function blocks(card) {
+    var out = {};
+    card.querySelectorAll(".service-block").forEach(function (b) {
+      var l = b.querySelector(".service-block-label"), v = b.querySelector(".service-block-value");
+      if (l && v && v.textContent.trim() !== "-") out[l.textContent.trim().toLowerCase()] = v.textContent.trim();
+    });
+    return out;
+  }
+
+  /* ---------- drawings --------------------------------------------------- */
+
+  // behind Jellyfin when nothing with a picture is playing
+  var FILM = '<svg class="ice-art" viewBox="0 0 700 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ice-f1" x2="0" y2="1"><stop stop-color="#101a52"/><stop offset=".6" stop-color="#5b4fb5"/><stop offset="1" stop-color="#e59ac0"/></linearGradient><linearGradient id="ice-f2" x2="0" y2="1"><stop stop-color="#5df0d0" stop-opacity="0"/><stop offset="1" stop-color="#5df0d0" stop-opacity=".75"/></linearGradient></defs><rect width="700" height="340" fill="url(#ice-f1)"/><path d="M-20 0Q160 90 300 60T560 70T720 30V130Q600 160 480 118T240 128T-20 110Z" fill="url(#ice-f2)" opacity=".8"/><circle cx="604" cy="138" r="27" fill="#fff4dc"/><path d="M0 232L110 130 170 190 262 92 372 220 450 158 560 236 640 176 700 214V340H0Z" fill="#3c3a92"/><path d="M262 92L300 136 272 150 250 138 228 128ZM110 130L136 156 114 166 90 149Z" fill="#dfe6ff"/><path d="M0 262Q170 214 350 250T700 236V340H0Z" fill="#1b2264"/><g transform="translate(446 168)"><path d="M0 84V34L32 8 64 34V84Z" fill="#0d1440"/><path d="M-9 38L32 2 73 38" fill="none" stroke="#dfe6ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="44" width="20" height="20" fill="#ffd782"/></g></svg>';
+
+  var SKY = '<svg class="ice-art" viewBox="0 0 320 220" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ice-k"><stop stop-color="#8fd3f7"/><stop offset=".08" stop-color="#2998f5"/><stop offset=".36" stop-color="#55c8e8"/><stop offset=".46" stop-color="#e5b4a8"/><stop offset=".54" stop-color="#6f63bd"/><stop offset=".66" stop-color="#1a2560"/><stop offset=".9" stop-color="#1a2560"/><stop offset="1" stop-color="#7f78bd"/></linearGradient></defs><rect width="320" height="220" fill="url(#ice-k)"/><path d="M0 158Q80 136 160 156T320 150V220H0Z" fill="#123a78" opacity=".85"/><path d="M0 186Q90 168 180 184T320 178V220H0Z" fill="#0a1a4c"/></svg>' +
+    '<svg class="ice-art" viewBox="0 0 320 220" aria-hidden="true"><circle cx="92" cy="96" r="19" fill="#ffdf7a"/><path d="M222 70a24 24 0 1 0 26 32 20 20 0 0 1-26-32z" fill="#fff"/></svg>';
+
+  var FLOW = '<svg class="ice-art ice-flow" viewBox="0 0 560 190" preserveAspectRatio="none" aria-hidden="true"><g stroke="#2998f5" stroke-width="5" stroke-dasharray="34 26">' +
+    [62, 80, 98].map(function (y, i) { return '<path d="M-20 ' + y + "C140 " + (y - 44) + " 300 " + (y + 44) + " 580 " + (y - 14) + '" style="animation-duration:' + (0.8 + i * 0.25) + 's"/>'; }).join("") + "</g></svg>";
+
+  // a small Wi-Fi sign where each arc is one day, midnight at the left end, today on the outside. Red = offline.
+  function wifi(d) {
+    var now = d.now || Date.now() / 1000, days = (d.days || []).slice(-7).reverse(), h = "";
+    for (var i = 0; i < 7; i++) {
+      var x = days[i] || {}, r = 130 - i * 17, d0 = x.d0 || 0, len = (x.d1 - x.d0) || 86400;
+      var at = function (t) { var a = (215 + t * 110) * Math.PI / 180; return (150 + Math.cos(a) * r).toFixed(1) + " " + (152 + Math.sin(a) * r).toFixed(1); };
+      var arc = function (a, b, cls) { return '<path class="' + cls + '" d="M' + at(a) + "A" + r + " " + r + " 0 0 1 " + at(b) + '"/>'; };
+      h += arc(0, 1, "f");
+      if (!x.tracked) continue;
+      var end = Math.min(1, (now - d0) / len);
+      if (end > 0) h += arc(0, end, "u");
+      (d.log || []).forEach(function (o) {
+        var a = (o.startTs - d0) / len, b = ((o.endTs || now) - d0) / len;
+        if (b <= 0 || a >= 1) return;
+        a = Math.max(0, a); b = Math.min(1, Math.max(b, a + 0.045));
+        h += arc(Math.min(a, 0.955), b, "d");
+      });
+    }
+    return h + '<circle cx="150" cy="150" r="8"/>';
+  }
+
+  var PP = { play: '<path d="M8 5.500v13l11-6.500z"/>', pause: '<path d="M7 5h3.600v14H7zM13.400 5H17v14h-3.600z"/>' };
+
+  // these three use a plain symbol in services.yaml; their own pages have a real logo
+  var TILE = function (inner, bg) { return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#2998F5"/><stop offset="1" stop-color="#55C8E8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="' + bg + '"/>' + inner + "</svg>"); };
+  var LOGO = {
+    "Night sleep": TILE('<path d="M45.5 36.6A15 15 0 1 1 27.4 18.5a11.7 11.7 0 0 0 18.1 18.1z" fill="#fff"/><circle cx="44" cy="17" r="2.2" fill="#fff"/><circle cx="50" cy="25" r="1.4" fill="#fff"/>', "url(#b)"),
+    "Speedtest": TILE('<g fill="none" stroke-width="4.5" stroke-linecap="round"><path d="M15 43a18 18 0 1 1 34 0" stroke="#fff" stroke-opacity=".22"/><path d="M15 43a18 18 0 0 1 27-21" stroke="#6FB6FF"/></g><circle cx="42" cy="22" r="3.6" fill="#fff"/>', "#0F1B33"),
+    "Internet Outages": TILE('<g fill="none" stroke-width="5" stroke-linecap="round"><path d="M12 27a29 29 0 0 1 40 0" stroke="#fff" stroke-opacity=".28"/><path d="M19.500 35.500a18 18 0 0 1 25 0" stroke="#6FB6FF"/></g><circle cx="32" cy="46" r="4.600" fill="#fff"/>', "#0F1B33")
+  };
+
+  function iconHTML(name, iconEl) {
+    if (LOGO[name] && !(iconEl && iconEl.querySelector("img"))) return '<img src="' + LOGO[name] + '" alt="">';
+    return iconEl ? iconEl.innerHTML : APP_SVG;
+  }
+
+  /* ---------- what each card shows ---------------------------------------
+     top: extra markup in the name row, body: the rest. data-v marks a text that is
+     filled in later, by show(face, {name: value}). */
+
+  var BIG = '<span class="ice-big"><b data-v="n"></b><small data-v="u"></small></span>', SUB = '<span class="ice-sub" data-v="s"></span>';
+  var END = '<span class="ice-end">' + BIG + SUB + "</span>";
+  var GHOST = '<span class="ice-ghost" aria-hidden="true"></span>';
+
+  function library(what) {
+    return { body: GHOST + END, read: function (b) {
+      return { n: b[what], u: what, s: plural(num(b.wanted) || 0, "wanted", "wanted") + ", " + (b.queued || 0) + " queued" };
+    } };
+  }
+
+  var FACE = {
+    "Jellyfin": {
+      cls: "is-dark", top: '<span class="ice-chip"></span>',
+      body: '<span class="ice-film">' + FILM + '<span class="ice-shot"></span><i></i></span><span class="ice-end ice-now"></span>',
+      read: function (b, f) {
+        setHTML(f.querySelector(".ice-chip"), (data.playing > 2 ? "<span><b>" + data.playing + "</b> playing</span>" : "") + ["movies", "series", "episodes"].filter(function (k) { return b[k]; }).map(function (k) { return "<span><b>" + esc(b[k]) + "</b> " + k + "</span>"; }).join(""));
+        if (data.sessions) paintJellyfin(data.sessions);
+        return {};
+      }
+    },
+    "Sonarr": library("series"),
+    "Radarr": library("movies"),
+    "Lidarr": library("artists"),
+    "Seerr": {
+      body: '<span class="ice-end">' + BIG + '<span class="ice-bar3"><i></i><i></i><i></i></span>' + SUB + "</span>",
+      read: function (b, f) {
+        var done = b.available ? "available" : "completed", v = [b.pending, b.approved, b[done]];
+        f.querySelectorAll(".ice-bar3 i").forEach(function (i, k) { var x = num(v[k]) || 0; i.style.flexGrow = Math.sqrt(x); i.hidden = !x; });
+        return { n: b.pending, u: "waiting for a yes", s: (b.approved || 0) + " approved, " + (b[done] || 0) + " " + done };
+      }
+    },
+    "qBittorrent": {
+      body: FLOW + '<span class="ice-end ice-two"><span><span class="ice-big"><b data-v="n"></b><small data-v="u"></small></span><span class="ice-sub" data-v="s"></span></span>' +
+        '<span><span class="ice-big"><b data-v="n2"></b><small data-v="u2"></small></span><span class="ice-sub" data-v="s2"></span></span></span>',
+      read: function (b, f) {
+        var d = (b.download || "").split(/\s+/), u = (b.upload || "").split(/\s+/);
+        f.classList.toggle("is-still", !(num(d[0]) > 0 || num(u[0]) > 0));
+        return { n: d[0], u: (d[1] || "") + " down", s: (b.leech || 0) + " downloading", n2: u[0], u2: (u[1] || "") + " up", s2: (b.seed || 0) + " seeding" };
+      }
+    },
+    "Spotify Downloader": {
+      cls: "is-spotify is-dark", top: '<span class="ice-eq" aria-hidden="true"><i></i><i></i><i></i></span>',
+      body: '<span class="ice-end ice-song"><span class="ice-cover"></span><span class="ice-grow"><b class="ice-title" data-v="t"></b><span class="ice-sub" data-v="p"></span><span class="ice-pr"><i></i></span></span></span>' + END,
+      read: function (b, f) {
+        var now = data.spotify && data.spotify.now, busy = num(b.active) > 0;
+        f.classList.toggle("is-busy", busy); f.classList.toggle("has-song", !!now);
+        if (now) {
+          setHTML(f.querySelector(".ice-cover"), /^https?:\/\//.test(now.cover || "") ? '<img src="' + esc(now.cover) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : "");
+          f.querySelector(".ice-pr i").style.width = (now.total ? Math.min(100, now.done / now.total * 100) : 0) + "%";
+        }
+        return { n: b.tracks, u: "songs saved", s: (busy ? plural(num(b.active), "download") + " running, " : "") + plural(num(b.playlists) || 0, "playlist"),
+          t: now ? now.name : "", p: now ? (now.total ? now.done + " of " + plural(now.total, "song") : "Getting the list of songs") : "" };
+      }
+    },
+    "Prowlarr": {
+      body: END, read: function (b) {
+        var bad = (num(b["fail grabs"]) || 0) + (num(b["fail queries"]) || 0);
+        return { n: b.grabs, u: "grabs", s: (b.queries || 0) + " searches, " + bad.toLocaleString() + " failed" };
+      }
+    },
+    "FlareSolverr": { body: '<span class="ice-end">' + SUB + "</span>", read: function () { return { s: "Helping Prowlarr past Cloudflare" }; } },
+    "Uptime Kuma": {
+      body: '<span class="ice-end"><span class="ice-beats"></span>' + BIG + SUB + "</span>",
+      noAnswer: "Press for how to set it up",
+      read: function (b, f) {
+        var m = data.kuma || [], down = m.filter(function (x) { return x.status === 0; });
+        setHTML(f.querySelector(".ice-beats"), m.map(function (x) { return '<i class="' + (x.status === 0 ? "is-bad" : x.status === 1 ? "" : "is-wait") + '" title="' + esc(x.name) + '"></i>'; }).join(""));
+        f.classList.toggle("is-alert", !!down.length);
+        var up = num(b["sites up"]), off = num(b["sites down"]) || 0;
+        return { n: b["sites up"], u: "of " + (up + off) + " up", s: down.length ? names(down.map(function (x) { return x.name; })) + (down.length > 1 ? " are down" : " is down") : b.uptime ? b.uptime + " over the last day" : "" };
+      }
+    },
+    "Night sleep": {
+      cls: "is-dark", body: SKY + END,
+      read: function (b) {
+        var s = data.sleep || {}, t = b["sleeps in"], o = { n: t, u: /\d/.test(t || "") ? "left" : "", s: b.uptime ? "On for " + b.uptime : "" };
+        if (s.state === "cancelled") { o.n = "Staying on"; o.s = "Tonight's sleep is cancelled"; }
+        else if (s.state === "offline") { o.n = "Not running"; o.s = "The sleep timer has stopped"; }
+        else if (s.state === "waiting") { if (!o.u) o.n = "Waiting"; o.s = "Someone is still watching"; }
+        else if (s.state === "done" || s.state === "off") o.n = "Not tonight";
+        else if (s.sleep_at) o.s = new Date(s.sleep_at * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: s.tz || undefined }) + (s.wake_hm ? " to " + s.wake_hm : "");
+        if (o.n) o.n = o.n.charAt(0).toUpperCase() + o.n.slice(1);
+        return o;
+      }
+    },
+    "Speedtest": {
+      cls: "is-speed is-dark",
+      body: '<span class="ice-lanes">' + ["down", "up", "ping"].map(function (k) { return '<span class="ice-lane" data-k="' + k + '"><b data-v="' + k + '"></b><span data-v="' + k + '-u"></span></span>'; }).join("") + "</span>",
+      read: function (b, f) {
+        var v = { down: num(b.down), up: num(b.up), ping: num(b.ping) }, top = Math.max(v.down || 0, v.up || 0, 1), o = {};
+        f.querySelectorAll(".ice-lane").forEach(function (l) {
+          var k = l.getAttribute("data-k"), ok = isFinite(v[k]);
+          l.style.setProperty("--w", !ok ? "0%" : k === "ping" ? "52%" : 52 + 36 * v[k] / top + "%");
+          l.classList.toggle("is-empty", !ok);
+          o[k] = ok ? v[k].toLocaleString(undefined, { maximumFractionDigits: v[k] < 100 ? 1 : 0 }) : "";
+          o[k + "-u"] = ok ? { down: "Mbps down", up: "Mbps up", ping: "ms" }[k] : { down: "No test yet", up: "", ping: "" }[k];
+        });
+        return o;
+      }
+    },
+    "Internet Outages": {
+      cls: "is-net", body: '<svg class="ice-wifi" viewBox="36 13 228 150" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><g></g></svg>' + END,
+      read: function (b, f) {
+        var d = data.outages, up = (b.internet || "").toUpperCase() !== "DOWN", c = num(b["drops 7d"]);
+        f.classList.toggle("is-off", !up);
+        if (d && d.hasData) setHTML(f.querySelector(".ice-wifi g"), wifi(d));
+        return { n: b.internet ? (up ? "Online" : "Offline") : "", u: "",
+          s: !up && d && d.sinceTs ? "For " + dur(Date.now() / 1000 - d.sinceTs) : isFinite(c) ? (c ? plural(c, "drop") : "No drops") + " in 7 days" : "" };
+      }
+    },
+    "Coolify": {
+      body: GHOST + END, read: function (b) {
+        var l = data.coolify, run = l && l.filter(function (r) { return /^running/.test(r.status || ""); }).length;
+        return l ? { n: run, u: "of " + plural(l.length, "app") + " running", s: "" } : { n: b.apps, u: "apps", s: "" };
+      }
+    }
+  };
+
+  // any other card someone adds: its first number big, the next ones under it
+  var PLAIN = { body: GHOST + END, read: function (b, f, desc) {
+    var k = Object.keys(b);
+    return k.length ? { n: b[k[0]], u: k[0], s: k.slice(1, 4).map(function (x) { return b[x] + " " + x; }).join(", ") } : { s: desc };
+  } };
+
+  function names(a) { return a.length < 2 ? a.join("") : a.length > 2 ? a.length + " apps" : a.join(" and "); }
+
+  /* ---------- drawing and refreshing ------------------------------------- */
+
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function setHTML(e, html) { if (e && e.__html !== html) { e.__html = html; e.innerHTML = html; } }
+
+  function show(face, vals) {
+    Object.keys(vals).forEach(function (k) {
+      var e = face.querySelector('[data-v="' + k + '"]'), t = vals[k] == null ? "" : String(vals[k]);
+      if (!e || e.textContent === t) return;
+      var first = !e.textContent;
+      e.textContent = t;
+      // a number that changed slides in softly
+      if (!first && e.tagName === "B" && !still.matches && e.animate)
+        e.animate([{ transform: "translateY(5px)", opacity: 0.25 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
+    });
+  }
+
+  // "", "ok", "wait" or "bad", from the container dot Homepage draws
+  function health(card) {
+    var d = card.querySelector(".docker-status, .site-monitor-status, .ping-status"), c = d ? d.className : "";
+    return !d ? "" : /exited|unhealthy|not-found|dead|-down/.test(c) ? "bad" : /running|-healthy|-up/.test(c) ? "ok" : /starting|restarting|paused|partial/.test(c) ? "wait" : "";
+  }
+
+  function face(item) {
+    var card = item.querySelector(".service-card"), f = card.querySelector(":scope > .ice");
+    if (f) return f;
+    var name = item.getAttribute("data-name"), def = FACE[name] || PLAIN, link = card.querySelector("a[href]");
+    f = el("div", "ice " + (def.cls || ""));
+    f.innerHTML = '<span class="ice-nm"><span class="ice-ic">' + iconHTML(name, card.querySelector(".service-icon")) + "</span><span class=\"ice-name\">" + esc(name) + "</span>" + (def.top || "") + '<em class="ice-dot" hidden></em></span>' + def.body;
+    var g = f.querySelector(".ice-ghost");
+    if (g) g.innerHTML = f.querySelector(".ice-ic").innerHTML;
+    // one link over the whole card: click opens the popup, Ctrl or middle click the app itself
+    var hit = el(link ? "a" : "button", "ice-hit");
+    if (link) { hit.href = link.href; hit.target = "_blank"; hit.rel = "noreferrer"; } else hit.type = "button";
+    hit.setAttribute("aria-label", name + ", details");
+    hit.setAttribute("aria-haspopup", "dialog");
+    f.appendChild(hit);
+    card.appendChild(f);
+    return f;
+  }
+
+  function paint() {
+    if (document.hidden) return;
+    var items = Array.prototype.slice.call(document.querySelectorAll("#layout-groups li.service")), bad = [], known = false;
+    if (!items.length) return;
+    items.forEach(function (item) {
+      var card = item.querySelector(".service-card"), name = item.getAttribute("data-name"), f = face(item), def = FACE[name] || PLAIN;
+      var b = blocks(card), failed = !!card.querySelector(":scope > details"), desc = card.querySelector(".service-description");
+      if (failed && !Object.keys(b).length) {
+        def.read({}, f, "");
+        show(f, { n: "", u: "", s: def.noAnswer || "Not answering", n2: "", u2: "", s2: "", down: "", "down-u": "Not answering" });
+      } else if (Object.keys(b).length || name === "FlareSolverr" || !card.querySelector(".service-block"))
+        show(f, def.read(b, f, desc ? desc.textContent : ""));
+      f.classList.toggle("is-failed", failed);
+      var h = health(card), dot = f.querySelector(".ice-dot");
+      if (h) known = true;
+      if (h === "bad") bad.push(name);
+      dot.hidden = !h; dot.className = "ice-dot is-" + h; dot.title = { ok: "Running", wait: "Starting", bad: "Not running" }[h] || "";
+    });
+    (data.kuma || []).forEach(function (m) { known = true; if (m.status === 0 && bad.indexOf(m.name) < 0) bad.push(m.name); });
+    arrange(items);
+    header(known, bad);
+    document.documentElement.classList.add("ice-on");
+  }
+
+  /* ---------- layout: which card goes where ------------------------------
+     Jellyfin beside the library apps, then the wide cards, then a row of small ones.
+     Works with whatever is installed. 60 columns, so 2, 3, 4 and 5 cards all divide evenly. */
+
+  var WIDE = ["qBittorrent", "Spotify Downloader"], SIDE = ["Prowlarr", "FlareSolverr"], LIB = ["Sonarr", "Radarr", "Lidarr", "Seerr"];
+
+  function arrange(items) {
+    var key = items.map(function (i) { return i.getAttribute("data-name"); }).join("|"), grid = document.getElementById("layout-groups");
+    if (grid.__plan === key && items.every(function (i) { return i.hasAttribute("data-slot"); })) return;
+    grid.__plan = key;
+    // Homepage forces this box to "block" from a CSS layer, which only an inline style can undo
+    items.forEach(function (i) { var p = i.parentElement.parentElement; if (p !== grid) p.style.setProperty("display", "contents", "important"); });
+    var by = {}, rest = [];
+    items.forEach(function (i) { by[i.getAttribute("data-name")] = i; });
+    var take = function (list) { return list.filter(function (n) { return by[n]; }).map(function (n) { return by[n]; }); };
+    var hero = by["Jellyfin"], lib = take(LIB), wide = take(WIDE), side = take(SIDE);
+    items.forEach(function (i) { if (i !== hero && lib.concat(wide, side).indexOf(i) < 0) rest.push(i); });
+    if (rest.length === 1 && wide.length === 1) wide.push(rest.pop());        // one small card left: no row of its own
+    else if (rest.length < 2 || !wide.length) { rest = rest.concat(side); side = []; }
+
+    var order = 0, row = 1, rows = [];
+    function place(i, slot, c, w, r, h, tab, tel) {
+      i.setAttribute("data-slot", slot);
+      i.style.setProperty("--col", c + " / span " + w); i.style.setProperty("--row", r + " / span " + (h || 1));
+      i.style.setProperty("--tab", tab); i.style.setProperty("--tel", tel); i.style.setProperty("--n", order); i.style.order = order++;
+    }
+    // the last card of an odd number fills its line on tablets and phones
+    var odd = function (k, n) { return n % 2 && k === n - 1 ? 60 : 30; };
+
+    if (hero || lib.length) {
+      var half = hero && lib.length ? 30 : 60;
+      if (hero) place(hero, "hero", 1, half, row, 2, 60, 60);
+      lib.forEach(function (i, k) {
+        var n = lib.length;
+        if (!hero) place(i, "lib", 1 + k * 60 / n, 60 / n, row, 2, odd(k, n), odd(k, n));
+        else if (n > 2) place(i, "lib", 31 + (k % 2) * 15, n === 3 && k === 2 ? 30 : 15, row + (k > 1), 1, odd(k, n), odd(k, n));
+        else place(i, "lib", 31, 30, row + k, n === 1 ? 2 : 1, odd(k, n), odd(k, n));
+      });
+      rows.push("var(--ra)", "var(--ra)"); row += 2;
+    }
+    if (wide.length) {
+      var stack = wide.length > 1 && side.length > 1, cols = side.length ? (wide.length > 1 ? [25, 20] : [60 - 15 * side.length]) : wide.length > 1 ? [33, 27] : [60], c = 1;
+      wide.forEach(function (i, k) { place(i, "wide", c, cols[k], row, 2, odd(k, wide.length), 60); c += cols[k]; });
+      side.forEach(function (i, k) { place(i, stack && k ? "slim" : "side", stack ? c : c + k * 15, 15, row + (stack ? k : 0), stack ? 1 : 2, odd(k, side.length), odd(k, side.length)); });
+      rows.push("var(--rb)", "var(--rs)"); row += 2;
+    }
+    var per = rest.length > 5 ? Math.ceil(rest.length / 2) : rest.length;
+    rest.forEach(function (i, k) {
+      var line = Math.floor(k / per), n = Math.min(per, rest.length - line * per), w = Math.floor(60 / n);
+      place(i, "foot", 1 + (k - line * per) * w, w, row + line, 1, odd(k, rest.length), odd(k, rest.length));
+      if (k % per === 0) rows.push("var(--rc)");
+    });
+    grid.style.setProperty("--rows", rows.join(" "));
+  }
+
+  /* ---------- top: title and the numbers as little tanks ------------------ */
+
+  function header(known, bad) {
+    var top = document.getElementById("information-widgets");
+    if (!top) return;
+    var t = document.getElementById("ice-title");
+    if (!t) {
+      t = el("div"); t.id = "ice-title";
+      t.innerHTML = '<h1></h1><p aria-live="polite"></p>';
+      top.insertBefore(t, top.firstChild);
+    }
+    var set = function (e, s) { if (e.textContent !== s) e.textContent = s; };
+    set(t.firstChild, document.title || "Media Server");
+    var off = data.outages && data.outages.state === "DOWN";
+    if (off) bad = bad.filter(function (n) { return !/internet/i.test(n); });
+    set(t.lastChild, bad.length ? names(bad) + (bad.length > 1 ? " are down" : " is down") + (off ? ", and so is the internet" : "") : off ? "The internet is down" : known ? "Everything is up" : "");
+    t.classList.toggle("is-bad", !!(bad.length || off));
+
+    var free = 0;
+    top.querySelectorAll(".information-widget-resource").forEach(function (r) {
+      var v = r.querySelector(".resource-value"), l = v && v.nextElementSibling, bar = r.querySelector(".resource-usage > div");
+      if (!l) return;
+      var s = l.textContent.trim(), k = s.toLowerCase(), dry = /^up(time)?$/.test(k) || k === "temp";
+      if (k === "free") s = free++ ? "disk free" : "memory free";
+      else if (/^up(time)?$/.test(k)) s = "running";
+      else if (k === "temp") s = "CPU temp";
+      if (l.getAttribute("data-l") !== s) l.setAttribute("data-l", s);
+      r.style.setProperty("--l", bar && !dry ? bar.style.width || "0%" : "0%");
+    });
+    top.querySelectorAll('[class*="information-widget-openmeteo"] .widget-inner-text').forEach(function (w) {
+      var a = w.children[0], b = w.children[1], m = a && /^(.*), ([^,]+)$/.exec(a.textContent.trim());
+      if (!b) return;
+      w.setAttribute("data-t", m ? m[2] : a.textContent.trim());
+      w.setAttribute("data-s", m ? m[1] + ", " + b.textContent.trim().toLowerCase() : b.textContent.trim());
+    });
+  }
+
+  /* ---------- the sea: the water stands as high as the disks are full ------ */
+
+  var scene, rule, seaKey, pool;
+
+  function sea() {
+    var W = window.innerWidth, H = window.innerHeight, used = pool ? usedPct(pool) / 100 : 0.3;
+    // always leave the title above the water and a strip of sea at the bottom; the text has the real number
+    var top = document.getElementById("information-widgets"), dry = W < 1100 ? 0.16 : top ? Math.min(0.2, (top.offsetTop + top.offsetHeight + 16) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--z")) || 1) / H) : 0.12;
+    var y = Math.round(H * Math.min(0.95, Math.max(dry, 1 - used)));
+    var text = pool ? short(pool.size - pool.available, pool.size) + " used" : "", key = [W, H, y, text].join();
+    if (key === seaKey) return;
+    seaKey = key;
+    if (!scene) {
+      scene = document.createElementNS("http://www.w3.org/2000/svg", "svg"); scene.id = "ice-sea"; scene.setAttribute("aria-hidden", "true");
+      rule = el("div"); rule.id = "ice-rule"; rule.setAttribute("aria-hidden", "true");
+      document.body.appendChild(scene); document.body.appendChild(rule);
+    }
+    var wave = function (y, a, id) { var d = "M-600 " + y; for (var x = -600; x < W + 1200; x += 300) d += "q75 " + -a + " 150 0t150 0"; return '<path class="' + id + '" d="' + d + "V" + (H + 40) + 'H-600Z" fill="url(#' + id + ')"/>'; };
+    var berg = function (x, k) { return '<g transform="translate(' + x + " " + y + ") scale(" + k + ')"><path d="M-170 8L-128-96-84-132-52-222-6-262 34-178 76-150 112-64 168 8Z" fill="#fff"/><path d="M-6-262L34-178 76-150 112-64 168 8H30L-4-110Z" fill="#cfe2fb"/><path d="M-84-132L-60-60-96 8H-170L-128-96Z" fill="#e2eefd"/><path d="M-170 8H168L120 96 48 150-20 210-92 128Z" fill="#a9dcf8" opacity=".75"/><path d="M30 8H168L120 96 48 150Z" fill="#7fc2f0" opacity=".75"/></g>'; };
+    var lines = "";
+    for (var i = 0; i < 9; i++) lines += "M" + (W * 0.74 + i * 12) + " 0C" + (W * 0.66 + i * 20) + " " + H * 0.2 + " " + (W * 1.02 - i * 6) + " " + H * 0.34 + " " + (W * 0.9 + i * 13) + " " + y + "M" + (W * 0.05 - i * 9) + " 0C" + (W * 0.17 - i * 14) + " " + H * 0.2 + " " + (-W * 0.04 + i * 9) + " " + H * 0.36 + " " + (W * 0.12 - i * 11) + " " + y;
+    var grad = function (id, a, b, op) { return '<linearGradient id="' + id + '" x2="0" y2="1"><stop stop-color="' + a + '"' + (op ? ' stop-opacity="' + op + '"' : "") + '/><stop offset="1" stop-color="' + b + '"/></linearGradient>'; };
+    scene.setAttribute("viewBox", "0 0 " + W + " " + H);
+    scene.innerHTML = "<defs>" + grad("ice-sky", "#dbeaff", "#f6f9ff") + grad("ice-w2", "#9bdcf5", "#2f86e0") + grad("ice-w1", "#48b4ee", "#1552ab", ".82") + '</defs><rect width="' + W + '" height="' + H + '" fill="url(#ice-sky)"/><path fill="none" stroke="#2998f5" stroke-opacity=".3" d="' + lines + '"/>' +
+      wave(y - 9, 13, "ice-w2") + berg(W * 0.035 + 40, H / 620) + berg(W * 0.985, H / 760) + berg(W * 0.52, H / 900) + wave(y, 16, "ice-w1");
+    rule.textContent = text;
+    rule.style.top = y + "px";
+  }
+
+  // "2.6 of 8 TB"
+  function short(a, b) {
+    var x = bytes(a).split(" "), y = bytes(b).split(" "), f = function (v) { return String(+(+v).toFixed(1)); };
+    return f(x[0]) + (x[1] === y[1] ? "" : "\u00a0" + x[1]) + " of " + f(y[0]) + "\u00a0" + y[1];
+  }
+
+  /* ---------- Jellyfin: what is playing, on the card ----------------------- */
+
+  function picture(it) {
+    var id = (it.BackdropImageTags || []).length ? it.Id : (it.ParentBackdropImageTags || []).length ? it.ParentBackdropItemId : "";
+    return id ? location.protocol + "//" + location.hostname + ":8096/Items/" + encodeURIComponent(id) + "/Images/Backdrop?fillWidth=1000&quality=85" : "";
+  }
+
+  function playing(sessions) {
+    return (Array.isArray(sessions) ? sessions : []).filter(function (s) { return s.NowPlayingItem && s.UserName; }).sort(function (a, b) {
+      return !!(a.PlayState || {}).IsPaused - !!(b.PlayState || {}).IsPaused || String(a.Id).localeCompare(String(b.Id));
+    });
+  }
+
+  function paintJellyfin(sessions) {
+    var item = li("Jellyfin"), f = item && item.querySelector(".ice");
+    if (!f) return;
+    var all = playing(sessions), now = all.slice(0, 2), box = f.querySelector(".ice-now");
+    var can = !!item.querySelector("svg.cursor-pointer");      // media control can be switched off in services.yaml
+    setHTML(box, now.length ? now.map(function (s) {
+      var it = s.NowPlayingItem, p = !!(s.PlayState || {}).IsPaused, left = Math.max(0, Math.round(((it.RunTimeTicks || 0) - ((s.PlayState || {}).PositionTicks || 0)) / 6e8));
+      var main = it.Type === "Episode" && it.SeriesName ? it.SeriesName : it.Name;
+      var more = it.Type === "Episode" && it.IndexNumber != null ? (it.ParentIndexNumber != null ? "season " + it.ParentIndexNumber + " " : "") + "episode " + it.IndexNumber : it.Type === "Audio" ? (it.Artists || [])[0] : it.RunTimeTicks ? left + " min left" : "";
+      return '<span class="ice-st"><span class="ice-line"><b class="ice-title">' + esc(main) + "</b>" +
+        (can ? '<button type="button" class="ice-pp" data-id="' + esc(s.Id) + '" data-do="' + (p ? "Unpause" : "Pause") + '" aria-label="' + (p ? "Play " : "Pause ") + esc(main) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (p ? PP.play : PP.pause) + "</svg></button>" : "") +
+        '</span><span class="ice-sub">' + esc([p ? "Paused" : s.DeviceName, more].filter(Boolean).join(", ")) + '</span><span class="ice-pr"><i></i></span></span>';
+    }).join("") : '<span class="ice-st"><b class="ice-title">Nobody is watching</b></span>');
+    box.classList.toggle("is-one", now.length < 2);
+    box.querySelectorAll(".ice-pr i").forEach(function (i, k) {
+      var s = now[k]; i.style.width = Math.min(100, (s.PlayState.PositionTicks || 0) / (s.NowPlayingItem.RunTimeTicks || 1) * 100) + "%";
+    });
+    data.playing = all.length;
+
+    // backdrop of the first one that has a picture; the drawing stays when there is none or it fails
+    var src = now.map(function (s) { return picture(s.NowPlayingItem); }).filter(Boolean)[0] || "", shot = f.querySelector(".ice-shot");
+    if (shot.__src === src) return;
+    shot.__src = src;
+    if (!src) return shot.classList.remove("is-in");
+    var img = new Image();
+    img.onload = function () { if (shot.__src === src) { shot.style.backgroundImage = 'url("' + src + '")'; shot.classList.add("is-in"); } };
+    img.onerror = function () { if (shot.__src === src) shot.classList.remove("is-in"); };
+    img.src = src;
+  }
+
+  function playPause(btn) {
+    btn.disabled = true;
+    fetch(proxy(groupOf("Jellyfin", "Media"), "Jellyfin", btn.getAttribute("data-do") + "V2") + "&segments=" + encodeURIComponent(JSON.stringify({ sessionId: btn.getAttribute("data-id") })), { method: "POST" })
+      .catch(function () {}).then(function () { setTimeout(function () { btn.disabled = false; poll.jellyfin(); }, 700); });
+  }
+
+  /* ---------- data the plain cards don't show ------------------------------ */
+
+  var data = {}, poll = {};
+
+  function feed(key, name, every, endpoint, use) {
+    poll[key] = function () {
+      if (document.hidden || !li(name)) return;
+      getJSON(proxy(groupOf(name), name, endpoint)).then(use || function (d) { data[key] = d; }, function () { if (key !== "jellyfin") data[key] = null; }).then(paint);
+    };
+    poll[key]();
+    setInterval(poll[key], every);
+  }
+
+  function startFeeds() {
+    feed("jellyfin", "Jellyfin", 5000, "SessionsV2", function (d) { data.sessions = d; });
+    feed("spotify", "Spotify Downloader", 10000);
+    feed("sleep", "Night sleep", 30000);
+    feed("outages", "Internet Outages", 60000);
+    feed("coolify", "Coolify", 60000, "", function (d) { data.coolify = Array.isArray(d) ? d : null; });
+    var mons = null;
+    feed("monitors", "Uptime Kuma", 300000, "status_page", function (d) {
+      mons = []; (d.publicGroupList || []).forEach(function (g) { mons = mons.concat(g.monitorList || []); });
+      if (!data.kuma) poll.kuma();
+    });
+    feed("kuma", "Uptime Kuma", 30000, "heartbeat", function (d) {
+      data.kuma = mons && mons.map(function (m) { var l = (d.heartbeatList || {})[m.id] || [], x = l[l.length - 1]; return { name: m.name, status: x ? x.status : null }; });
+    });
+    (function disk() {
+      if (!document.hidden) diskApi(POOL).then(function (d) { if (d && d.drive && d.drive.size) pool = d.drive; }).catch(function () {}).then(sea);
+      setTimeout(disk, 60000);
+    })();
+  }
+
+  /* ---------- start: once Homepage has finished building its page ---------- */
+
+  (function start(tries) {
+    var c = document.querySelector("#layout-groups .service-card");
+    var ready = c && Object.keys(c).some(function (k) { return k.indexOf("__react") === 0; });
+    if (!ready && !(c && tries > 60)) { if (tries < 1200) setTimeout(function () { start(tries + 1); }, 50); return; }
+    paint(); sea(); startFeeds();
+    setInterval(paint, 2000);
+    var t;
+    window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(sea, 80); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { paint(); Object.keys(poll).forEach(function (k) { poll[k](); }); } });
+  })(0);
+
   // deep link: /#svc=Sonarr opens that service's popup once the cards have rendered
   function fromHash() {
     var m = /(?:^#|&)svc=([^&]+)/.exec(location.hash);
@@ -805,135 +1296,4 @@
   window.addEventListener("hashchange", fromHash);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fromHash);
   else fromHash();
-})();
-
-
-/* Auto-fit: on PC (>=1100px wide) shrink the page just enough that
-   everything fits the window, then switch scrolling off (CSS: html.fit-ok).
-   Re-fits on resize and whenever widgets load or change size. Never enlarges
-   beyond the CSS screen-size scale (--z); phones keep normal scrolling. */
-(function () {
-  if (window.__autoFit) return;
-  window.__autoFit = true;
-  var root = document.documentElement, busy = false, timer, cap = 1, tries = 0;
-  // no double render. CSS keeps the page hidden (>=1100px) until
-  // html.fit-ready; the last fit for this window size is re-applied at once.
-  function key() { return "hp-zfit:" + window.innerWidth + "x" + window.innerHeight; }
-  try { var saved = localStorage.getItem(key()); if (saved && window.innerWidth >= 1100) root.style.setProperty("--zfit", saved); } catch (e) {}
-  function reveal() { root.classList.add("fit-ready"); }
-
-  function container() { return document.querySelector("#inner_wrapper > .container"); }
-
-  function fit(force) {
-    var c = container();
-    if (!c || busy) return;
-    if (window.innerWidth < 1100) {
-      root.style.removeProperty("--zfit");
-      root.classList.remove("fit-ok");
-      reveal();
-      return;
-    }
-    busy = true;
-    var cur = parseFloat(getComputedStyle(root).getPropertyValue("--zfit")) || 1;
-    var shown = c.getBoundingClientRect().height;          // height at the current fit
-    var natural = shown / cur;                              // height at fit = 1
-    var avail = window.innerHeight - 2;
-    var next = Math.min(1, avail / natural);
-    next = Math.max(0.55, Math.floor(next * 100) / 100);    // 1% steps, never unreadable
-    // hysteresis so live values (CPU/RAM ticking) can't make the
-    // page pulse: shrink only if it really overflows, grow only by >= 3%.
-    var overflow = shown > avail + 1;
-    if (!force && !overflow && next - cur < 0.03) next = cur;
-    // A size that overflowed is not tried again until the window is
-    // resized. A bigger page can wrap a number onto a second line, get too tall,
-    // shrink, unwrap, grow again... and bounced between two sizes forever.
-    if (overflow) cap = Math.min(cap, next);
-    next = Math.min(next, cap);
-    if (Math.abs(next - cur) > 0.004) root.style.setProperty("--zfit", String(next));
-    try { localStorage.setItem(key(), String(Math.abs(next - cur) > 0.004 ? next : cur)); } catch (e) {}
-    // only lock scrolling if the content really fits now
-    requestAnimationFrame(function () {
-      var fits = container() && container().getBoundingClientRect().height <= window.innerHeight + 1;
-      root.classList.toggle("fit-ok", !!fits);
-      busy = false;
-      if (!fits && tries++ < 4) return fit(false);   // settle before showing the page
-      tries = 0;
-      reveal();
-    });
-  }
-  function soon() { clearTimeout(timer); timer = setTimeout(function () { fit(false); }, 120); }
-  function resized() { clearTimeout(timer); timer = setTimeout(function () { cap = 1; fit(true); }, 120); }
-
-  window.addEventListener("resize", resized);
-  function start() {
-    fit(true);                   // first fit right away, no debounce
-    setTimeout(reveal, 1500);    // safety net: never stay hidden
-    var c = container();
-    if (c && "ResizeObserver" in window) new ResizeObserver(soon).observe(c);
-    // no MutationObserver: live widget values change the DOM every few seconds
-    // and used to trigger a refit each time. Late-loading content is caught by
-    // the ResizeObserver plus two settle passes.
-    setTimeout(function () { fit(true); }, 1200);
-    setTimeout(function () { fit(true); }, 4000);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
-})();
-
-/* Life: marks what is happening right now so custom.css can show it.
-   Reads the numbers already on the page every 2 s; makes no requests of its own. */
-(function () {
-  if (window.__life) return;
-  window.__life = true;
-  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var seen = new WeakMap();
-
-  function mark(el, name, value) {
-    if (!el) return;
-    if (value) { if (el.getAttribute(name) !== value) el.setAttribute(name, value); }
-    else if (el.hasAttribute(name)) el.removeAttribute(name);
-  }
-  function card(name) { return document.querySelector('#inner_wrapper li.service[data-name="' + name + '"]'); }
-  function block(li, label) {
-    return li && Array.prototype.filter.call(li.querySelectorAll(".service-block"), function (b) {
-      var l = b.querySelector(".service-block-label");
-      return l && l.textContent.trim().toLowerCase() === label;
-    })[0];
-  }
-  function value(b) { var v = b && b.querySelector(".service-block-value"); return v ? v.textContent.trim() : ""; }
-
-  function tick() {
-    if (document.hidden) return;
-    document.querySelectorAll("#inner_wrapper li.service").forEach(function (li, i) {
-      if (li.style.getPropertyValue("--n") !== String(i)) li.style.setProperty("--n", i);
-    });
-
-    // a number that changed slides in softly
-    document.querySelectorAll("#inner_wrapper .service-block-value").forEach(function (v) {
-      var t = v.textContent, old = seen.get(v);
-      seen.set(v, t);
-      if (old !== undefined && old !== t && !still.matches && v.animate)
-        v.animate([{ transform: "translateY(5px)", opacity: 0.25 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
-    });
-
-    // Jellyfin: the bars move while anyone is playing and freeze while everyone is paused.
-    // Homepage draws the button you could press: a play triangle means that stream is paused.
-    var jf = card("Jellyfin"), streams = jf && /\d+:\d\d/.test(jf.textContent) ? Array.prototype.slice.call(jf.querySelectorAll("svg.cursor-pointer path")) : [];
-    var paused = streams.length && streams.every(function (p) { return /^m11\.596/i.test(p.getAttribute("d") || ""); });
-    mark(jf, "data-playing", !streams.length ? "" : paused ? "paused" : "1");
-
-    var qb = card("qBittorrent");
-    [["download", "down"], ["upload", "up"]].forEach(function (p) {
-      var b = block(qb, p[0]);
-      mark(b, "data-flow", parseFloat(value(b)) > 0 ? p[1] : "");
-    });
-
-    var down = block(card("Uptime Kuma"), "sites down");
-    mark(down, "data-mood", parseFloat(value(down)) > 0 ? "bad" : "");
-    var net = block(card("Internet Outages"), "internet"), s = value(net).toUpperCase();
-    mark(net, "data-mood", s === "UP" ? "good" : s === "DOWN" ? "bad" : "");
-  }
-  tick();
-  setInterval(tick, 2000);
-  document.addEventListener("visibilitychange", tick);
 })();
