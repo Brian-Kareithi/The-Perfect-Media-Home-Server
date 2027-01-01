@@ -878,7 +878,7 @@
 
   var FACE = {
     "Jellyfin": {
-      cls: "is-dark", top: '<span class="ice-chip"></span>',
+      cls: "is-dark", top: '<span class="ice-chip"></span><span class="ice-eq is-tune" aria-hidden="true"><i></i><i></i><i></i><i></i></span>',
       body: '<span class="ice-film">' + FILM + '<span class="ice-shot"></span><i></i></span><span class="ice-end ice-now"></span>',
       read: function (b, f) {
         setHTML(f.querySelector(".ice-chip"), (data.playing > 2 ? "<span><b>" + data.playing + "</b> playing</span>" : "") + ["movies", "series", "episodes"].filter(function (k) { return b[k]; }).map(function (k) { return "<span><b>" + esc(b[k]) + "</b> " + k + "</span>"; }).join(""));
@@ -935,7 +935,7 @@
         setHTML(f.querySelector(".ice-beats"), m.map(function (x) { return '<i class="' + (x.status === 0 ? "is-bad" : x.status === 1 ? "" : "is-wait") + '" title="' + esc(x.name) + '"></i>'; }).join(""));
         f.classList.toggle("is-alert", !!down.length);
         var up = num(b["sites up"]), off = num(b["sites down"]) || 0;
-        return { n: b["sites up"], u: "of " + (up + off) + " up", s: down.length ? names(down.map(function (x) { return x.name; })) + (down.length > 1 ? " are down" : " is down") : b.uptime ? b.uptime + " over the last day" : "" };
+        return { n: b["sites up"], u: isFinite(up) ? "of " + (up + off) + " up" : "", s: down.length ? names(down.map(function (x) { return x.name; })) + (down.length > 1 ? " are down" : " is down") : b.uptime ? b.uptime + " over the last day" : "" };
       }
     },
     "Night sleep": {
@@ -1040,6 +1040,9 @@
     if (!items.length) return;
     items.forEach(function (item) {
       var card = item.querySelector(".service-card"), name = item.getAttribute("data-name"), f = face(item), def = FACE[name] || PLAIN;
+      var waiting = Array.prototype.some.call(card.querySelectorAll(".service-block-value"), function (v) { return v.textContent.trim() === "-"; });
+      if (FACE[name] && name !== "Jellyfin" && name !== "FlareSolverr" && !card.querySelector(".service-block, :scope > details")) waiting = true;
+      if (waiting && Date.now() - (f.__since = f.__since || Date.now()) < 30000) return;       // still loading: leave the card as it is
       var b = blocks(card), failed = !!card.querySelector(":scope > details"), desc = card.querySelector(".service-description");
       if (failed && !Object.keys(b).length) {
         def.read({}, f, "");
@@ -1104,12 +1107,21 @@
       side.forEach(function (i, k) { place(i, stack && k ? "slim" : "side", stack ? c : c + k * 15, 15, row + (stack ? k : 0), stack ? 1 : 2, odd(k, side.length), odd(k, side.length)); });
       rows.push("var(--rb)", "var(--rs)"); row += 2;
     }
-    var per = rest.length > 5 ? Math.ceil(rest.length / 2) : rest.length;
-    rest.forEach(function (i, k) {
-      var line = Math.floor(k / per), n = Math.min(per, rest.length - line * per), w = Math.floor(60 / n);
-      place(i, "foot", 1 + (k - line * per) * w, w, row + line, 1, odd(k, rest.length), odd(k, rest.length));
-      if (k % per === 0) rows.push("var(--rc)");
-    });
+    // more than five: the drawn cards get a full row, the plain ones a low row under it
+    var low = rest.length > 5 ? rest.filter(function (i) { var n = i.getAttribute("data-name"); return !FACE[n] || n === "Coolify"; }) : [];
+    var tall = rest.filter(function (i) { return low.indexOf(i) < 0; });
+    if (tall.length < 2 || tall.length > 5 || low.length > 5) { tall = rest; low = []; }
+    function line(list, slot, size) {
+      var per = list.length > 5 ? Math.ceil(list.length / 2) : list.length;
+      list.forEach(function (i, k) {
+        var r = Math.floor(k / per), n = Math.min(per, list.length - r * per), w = Math.floor(60 / n);
+        place(i, slot, 1 + (k - r * per) * w, w, row + r, 1, odd(k, list.length), odd(k, list.length));
+        if (k % per === 0) rows.push(size);
+      });
+      row += per ? Math.ceil(list.length / per) : 0;
+    }
+    line(tall, "foot", "var(--rc)"); line(low, "low", "var(--rp)");
+    document.documentElement.classList.toggle("ice-low", !!low.length);
     grid.style.setProperty("--rows", rows.join(" "));
   }
 
@@ -1216,6 +1228,9 @@
       var s = now[k]; i.style.width = Math.min(100, (s.PlayState.PositionTicks || 0) / (s.NowPlayingItem.RunTimeTicks || 1) * 100) + "%";
     });
     data.playing = all.length;
+    // the bars move while anyone is playing, freeze when everyone has paused, and go when nobody is watching
+    var moving = all.some(function (s) { return !(s.PlayState || {}).IsPaused; });
+    f.classList.toggle("is-playing", moving); f.classList.toggle("is-paused", !!all.length && !moving);
 
     // backdrop of the first one that has a picture; the drawing stays when there is none or it fails
     var src = now.map(function (s) { return picture(s.NowPlayingItem); }).filter(Boolean)[0] || "", shot = f.querySelector(".ice-shot");
