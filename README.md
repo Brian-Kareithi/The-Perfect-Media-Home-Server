@@ -524,7 +524,7 @@ The cards use the API keys from `.env` (`{{HOMEPAGE_VAR_...}}` in [`homepage/ser
 
 Small movements show what is going on: sound bars while Jellyfin plays (they freeze when everyone has paused), a list of streams that scrolls inside the Jellyfin card when more than two are playing, a running line while qBittorrent moves data, numbers that slide in when they change. They switch off by themselves if your device is set to reduce motion.
 
-Delete both files if you prefer Homepage's default look. Edit `widgets.yaml` to put in your own town for the weather.
+Delete both files if you prefer Homepage's default look.
 
 ### Uptime Kuma (`:3001`)
 

@@ -332,7 +332,7 @@ li.service[data-name="Night sleep"] :is(.ice-sub, .ice-big small) { color: #fff;
   li[data-slot="slim"] .ice-end { display: none; }
 }
 @media (min-width: 1100px) and (max-width: 1300px) {
-  #ice-title h1 { font-size: 27px; }   /* leaves room for all six numbers on one line */
+  #ice-title h1 { font-size: 27px; }   /* leaves room for all the numbers on one line */
   #information-widgets { flex-wrap: nowrap; }
   #information-widgets .information-widget-resource, #information-widgets [class*="information-widget-openmeteo"] { min-width: 104px; padding-inline: 12px !important; }
 }
@@ -438,7 +438,7 @@ li.service[data-name="Night sleep"] :is(.ice-sub, .ice-big small) { color: #fff;
   #ice-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
   #ice-title h1 { font-size: 21px; white-space: nowrap; }
   #ice-title p { margin: 0; font-size: 13px; text-align: right; }
-  #information-widgets { flex: none; display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  #information-widgets { flex: none; display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
   #information-widgets #ice-title { grid-column: 1 / -1; }
   #information-widgets .information-widget-resource, #information-widgets [class*="information-widget-openmeteo"] { min-width: 0; min-height: 44px; padding: 5px 2px 4px !important; border-radius: 12px !important; text-align: center; }
   .information-widget-resource .resource-value, [class*="information-widget-openmeteo"] .widget-inner-text::before { font-size: 14px !important; text-align: center; }
