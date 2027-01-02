@@ -51,7 +51,8 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 <img src="docs/poster-informed.webp" alt="It keeps you informed. One message each morning." width="100%">
 
 - **Daily health report.** One message every morning: all good, or exactly what is wrong. Silence means the server itself is down.
-- **Task manager on the dashboard.** Click the CPU or RAM number to see which apps are using it, live.
+- **Task manager on the dashboard.** Click the CPU or RAM number to see which apps are using it, live. Click the temperature to see every CPU core.
+- **A sky that follows the clock.** The dashboard is white in the early morning, orange in the middle of the day and black at night, when the cards turn dark too.
 
 </td>
 <td width="50%" valign="top">
@@ -148,7 +149,7 @@ Around that sit the scripts (automation), Homepage (dashboard), Uptime Kuma (mon
 | Homepage | 3000 | Dashboard with every app on one page |
 | Uptime Kuma | 3001 | Pings everything, tells you when something is down |
 | powerwatch | - | Notices power cuts and reports them once the power is back |
-| Task manager | 8796 | Feeds the CPU and RAM popups on the dashboard (no page of its own) |
+| Task manager | 8796 | Feeds the CPU, RAM and temperature popups on the dashboard (no page of its own) |
 | Night sleep page | 8797 | Change tonight's sleep time, see uptime and power cuts (optional) |
 | Speedtest | 8770 | Tests this server's internet speed and keeps the results (optional) |
 | Internet Outages | 8099 | When the internet dropped and for how long (optional) |
@@ -201,7 +202,7 @@ echo 'GRUB_RECORDFAIL_TIMEOUT=0' | sudo tee -a /etc/default/grub && sudo update-
 ```bash
 sudo ufw allow from 172.16.0.0/12 to any port 8096 proto tcp     # the other containers
 sudo ufw allow from 192.168.1.0/24 to any port 8096 proto tcp    # your home network (use your own subnet)
-sudo ufw allow from 192.168.1.0/24 to any port 8796 proto tcp    # CPU / RAM popups on the dashboard
+sudo ufw allow from 192.168.1.0/24 to any port 8796 proto tcp    # CPU / RAM / temperature popups on the dashboard
 sudo ufw allow in on tailscale0                                  # your tailnet (section 11)
 ```
 
@@ -457,7 +458,7 @@ It installs six cron jobs (seven with [Live TV](#free-live-tv)), the startup ser
 | [`arr-missing-search.sh`](scripts/arr-missing-search.sh) | daily 09:00 | "Search all missing" in Sonarr and Radarr, for releases that appeared after the first search. |
 | [`staggered-start.sh`](scripts/staggered-start.sh) | at boot (service) | Starts **Jellyfin first**, waits until it answers, then starts the rest in waves whenever the system disk is quiet. Afterwards it keeps running as a **crash watchdog** and a **disk guard**: a media disk vanishes → downloads stop + Discord alert. It comes back → [`pool-recover.sh`](scripts/pool-recover.sh) restarts the apps, rechecks torrents and rescans the library. |
 | [`daily-health.py`](scripts/daily-health.py) | daily 09:30 | Checks that every app answers, no container is stopped or crash-looping, each job above ran without errors, and that disks, memory and temperature are fine. Posts **one** message either way. It only reports, it never changes anything. `--dry-run` prints the report. |
-| [`taskman.py`](scripts/taskman.py) | always (service) | Works out how much CPU and RAM each app uses, for the dashboard popups. Read only: it can't stop anything, and it gives app and program names only, never command lines. Anyone on your network can read those numbers on port 8796. |
+| [`taskman.py`](scripts/taskman.py) | always (service) | Works out how much CPU and RAM each app uses, and how warm each CPU core is, for the dashboard popups. Read only: it can't stop anything, and it gives app and program names only, never command lines. Anyone on your network can read those numbers on port 8796. |
 
 `powerwatch` ([source](scripts/powerwatch.py)) needs no install, it is part of the stack. It saves a heartbeat every 30 seconds, and after a boot it works out whether the server was shut down normally or lost power. The outages are also logged to `STATE_DIR/power/power-outages.csv`, which the night sleep page turns into a chart.
 
@@ -518,7 +519,7 @@ cp homepage/*.yaml homepage/custom.css homepage/custom.js "$(grep ^APPDATA= .env
 docker compose up -d homepage
 ```
 
-The cards use the API keys from `.env` (`{{HOMEPAGE_VAR_...}}` in [`homepage/services.yaml`](homepage/services.yaml)), so no keys are written in config files. [`custom.css`](homepage/custom.css) and [`custom.js`](homepage/custom.js) are the "Ice Glass" look: clear cards over a pale sky. The CPU, memory and disk tiles at the top **fill up as they get fuller**. Everything fits one screen on a PC, tablets and phones scroll. Each card shows its own app: what is playing in Jellyfin (with a pause button), the playlist Spotify Downloader is on, one block per Uptime Kuma monitor, one arc per day for internet drops. Cards you don't use leave no gap. Copy both files, they belong together. Click a card for live details: who is watching what in Jellyfin, every Uptime Kuma monitor, and the free space on each disk (click the storage number at the top). Click the **CPU** or **RAM** number for a small task manager: a 5 minute graph and every app using it, biggest first (needs `taskman.py` from [section 8](#8-install-the-automation)).
+The cards use the API keys from `.env` (`{{HOMEPAGE_VAR_...}}` in [`homepage/services.yaml`](homepage/services.yaml)), so no keys are written in config files. [`custom.css`](homepage/custom.css) and [`custom.js`](homepage/custom.js) are the "Ice Glass" look: clear cards over a sky that **changes through the day**. It is white in the early morning, orange around midday, peach at sunset and black at night, when the cards turn dark too. It uses the clock of the device you are looking at; to change the hours or colours, edit `DAY_SKY`, `DAY_START` and `DAY_END` in `custom.js`. The CPU, memory and disk tiles at the top **fill up as they get fuller**. Everything fits one screen on a PC, tablets and phones scroll. Each card shows its own app: what is playing in Jellyfin (with a pause button), the playlist Spotify Downloader is on, one block per Uptime Kuma monitor, one arc per day for internet drops. Cards you don't use leave no gap. Copy both files, they belong together. Click a card for live details: who is watching what in Jellyfin, every Uptime Kuma monitor, and the free space on each disk (click the storage number at the top). Click the **CPU** or **RAM** number for a small task manager: a 5 minute graph and every app using it, biggest first. Click the **CPU temperature** to see how warm and how busy each core is (both need `taskman.py` from [section 8](#8-install-the-automation)).
 
 Small movements show what is going on: sound bars while Jellyfin plays (they freeze when everyone has paused), a list of streams that scrolls inside the Jellyfin card when more than two are playing, a running line while qBittorrent moves data, numbers that slide in when they change. They switch off by themselves if your device is set to reduce motion.
 
@@ -687,7 +688,8 @@ Things that went wrong on the original server, so they don't go wrong on yours:
 | Phone notification shows a big icon, or only a file name like `warn.png` | The icons were attached to the message. `discord_card.py` now links them, and sends a line of plain text for the notification. Run `git pull` if yours is older. |
 | Prowlarr: "Indexers have no definition and will not work" | Prowlarr dropped support for that site (it happened to EZTV in December 2026). It can't be added back: delete the indexer and use the others. |
 | A Jellyfin plugin is installed but nothing changed | Plugins only start after Jellyfin restarts: `docker restart jellyfin`, then refresh the browser with Ctrl+F5. |
-| CPU or RAM popup says "Couldn't load live data" | The browser can't reach port 8796. Check `systemctl --user status taskman`, and your firewall ([section 3](#3-install-the-os-and-docker)). The dashboard must be opened on port 3000 over plain `http`. |
+| CPU, RAM or temperature popup says "Couldn't load live data" | The browser can't reach port 8796. Check `systemctl --user status taskman`, and your firewall ([section 3](#3-install-the-os-and-docker)). The dashboard must be opened on port 3000 over plain `http`. |
+| Temperature popup shows no cores | Run `systemctl --user restart taskman` after updating. If it stays empty, your processor has one sensor for all its cores, which is normal on most AMD chips. |
 | CPU is always around one full core busy | Look at the CPU popup. qBittorrent does this when it keeps a very large number of torrents active at once: remove or pause old ones you no longer want to seed. |
 | An optional page keeps restarting with "Permission denied" | Docker made its folder before you did, so it belongs to root. `sudo chown -R $USER:$USER ~/.local/state/media-server`, then `docker compose up -d`. |
 | Discord webhook returns 403 from a script | Discord blocks Python's default User-Agent. The scripts send their own (see `common.py`). |
@@ -731,7 +733,7 @@ docker compose stop && sudo tar czf ~/appdata-$(date +%F).tar.gz -C "$(grep ^APP
 │   ├── pool-recover.sh       clean-up after a disk came back
 │   ├── daily-health.py       the morning report
 │   ├── powerwatch.py         power-cut alert (container)
-│   ├── taskman.py            per-app CPU and RAM for the dashboard (service)
+│   ├── taskman.py            per-app CPU and RAM, and core temperatures, for the dashboard (service)
 │   ├── fake_check.py         spots programs posing as videos
 │   ├── stuck-torrent-replacer.py
 │   ├── arr-interaction-alert.py

@@ -1,12 +1,13 @@
 /* ==========================================================================
    "Ice Glass" theme for Homepage (gethomepage.dev)
-   Clear glass cards over a pale sky.
+   Clear glass cards over a sky that changes through the day, and dark cards at night.
    Copy to APPDATA/homepage/custom.css, together with custom.js, which draws the
    cards (.ice) and the sky, and opens the popups.
 
      ink #14264A  soft ink #3D5077  blue #1F83E6  ice #55C8E8  canvas #F3F6FF
 
-   Order: tokens, page, backdrop, top row, grid, cards, one block per app, screen sizes, popups.
+   Order: tokens, page, backdrop, top row, grid, cards, one block per app, screen sizes, popups,
+   CPU temperature, the sky through the day, night (html.ice-night).
    Without custom.js the page falls back to Homepage's plain cards on the same canvas.
    ========================================================================== */
 
@@ -609,3 +610,82 @@ html.svc-pop-open, html.svc-pop-open body, html.svc-pop-open #inner_wrapper { ov
   .live-tile { padding: 10px 12px; }
   .live-tile-value { font-size: 17px; }
 }
+
+/* ---------- CPU temperature popup ---------- */
+
+/* one tile per core, warmer colour as it gets hotter */
+.cores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.core { position: relative; padding: 11px 13px 12px; border-radius: 16px; background: var(--core, var(--soft)); }
+.core b { display: block; font-size: 21px; font-weight: 800; letter-spacing: -.03em; line-height: 1.25; }
+.core span { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+.core i { display: block; height: 5px; margin-top: 7px; border-radius: 9px; background: var(--track); overflow: hidden; }
+.core i::before { content: ""; display: block; width: var(--p); height: 100%; border-radius: 9px; background: var(--heat); transition: width .5s; }
+.core { --heat: var(--accent); --core: var(--accent-tint); }
+.core.is-warm { --heat: #e0921f; --core: var(--warn-tint); }
+.core.is-hot { --heat: var(--bad); --core: var(--bad-tint); }
+
+@media (max-width: 460px) { .cores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ==========================================================================
+   The sky through the day (custom.js, "the sky follows the clock")
+   ========================================================================== */
+
+@property --sky-a { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --sky-b { syntax: "<color>"; inherits: true; initial-value: #f2f6ff; }
+@property --sky-line { syntax: "<color>"; inherits: true; initial-value: #2998f5; }
+html { background: var(--sky-b, #F3F6FF) !important; transition: --sky-a 1.2s linear, --sky-b 1.2s linear, --sky-line 1.2s linear; }
+/* day cards and night cards fade into each other */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1.6s; }
+
+/* ---------- night: dark cards ---------- */
+
+html.ice-night {
+  --text: #EAF1FF;
+  --muted: #A9BADB;
+  --accent: #5AAEFF;
+  --accent-tint: #1C3868;
+  --line: #2A3D66;
+  --soft: #1A2A4E;
+  --track: #2C4070;
+  --good: #22C795;  --good-ink: #5FE0B7;  --good-tint: #123F3D;
+  --bad: #F0616A;   --bad-ink: #FF9EA4;   --bad-tint: #4A2036;
+  --warn: #F2B04C;  --warn-ink: #FFCB7D;  --warn-tint: #453519;
+  --glass: linear-gradient(150deg, #24365fe6, #18264ab3 48%, #1e2e55d9);
+  --glass-shadow: inset 0 0 0 1px #9dbdff29, inset 0 1.5px 1px #c9dcff47, 0 20px 36px -20px #000000d9;
+  --glass-hover: inset 0 0 0 1px #9dbdff57, inset 0 1.5px 1px #c9dcff73, 0 30px 46px -20px #000;
+  color-scheme: dark;
+}
+html.ice-night * { scrollbar-color: #40578c transparent; }
+html.ice-night .information-widget-resource .resource-usage { background: linear-gradient(#3fa9d680, #2f7fe066) !important; }
+/* logos drawn in black get a pale plate so they still show */
+html.ice-night li.service:is([data-name="Radarr"], [data-name="Sonarr"], [data-name="Lidarr"]) .ice-ic { border-radius: 9px; background: #e6eefc; }
+html.ice-night li.service:is([data-name="Radarr"], [data-name="Sonarr"], [data-name="Lidarr"]) .ice-ic :is(img, svg) { width: 24px !important; height: 24px !important; }
+html.ice-night li.service .ice-ghost { opacity: .11; }
+html.ice-night li.service[data-name="Radarr"] .ice-ghost { filter: brightness(2.2) grayscale(.4); opacity: .09; }
+html.ice-night .ice-bar3 i:nth-child(3) { background: #d5e3ff; }
+/* cards that bring their own colours: the same pictures, turned down for the night */
+html.ice-night .ice:is(.is-dark, .is-net)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: var(--r); box-shadow: inset 0 0 0 1px #9dbdff24; pointer-events: none; }
+html.ice-night .ice.is-speed { background: #101c3c; }
+html.ice-night .ice-lane { --k: #3f7fca; background: #1b2b52; }
+html.ice-night .ice-lane:nth-child(2) { --k: #b9cdec; }
+html.ice-night .ice-lane:nth-child(3) { --k: #7ea4d6; }
+html.ice-night .ice-lane:not(.is-empty) > * { color: #0b1738; }
+html.ice-night .ice-lane:not(.is-empty):first-child > * { color: #fff; }
+html.ice-night .ice.is-net { background: #1f4a8c; }
+html.ice-night .ice.is-net .ice-sub { color: #dbe8ff !important; }
+html.ice-night .ice-wifi path { stroke: #cfe1ff; }
+html.ice-night .ice-wifi .d { stroke: #ff6b74; }
+html.ice-night .ice-wifi circle { fill: #cfe1ff; }
+html.ice-night .ice.is-net.is-off { background: #6b2436; }
+html.ice-night li.service[data-name="Night sleep"] .ice-art:first-of-type { filter: brightness(.78); }
+/* popups */
+html.ice-night .svc-pop, html.ice-night div[role="dialog"] dialog { background: #14203f !important; }
+html.ice-night .svc-pop-overlay { background: #03071699; }
+html.ice-night .svc-pop-head { background: linear-gradient(120deg, #1f3566, #24477d); }
+html.ice-night .svc-pop-x { background: #ffffff1f; }
+html.ice-night .svc-pop-x:hover { background: #eaf1ff; color: #14203f; }
+html.ice-night .svc-pop-btn { background: #eaf1ff; color: #14203f !important; }
+html.ice-night .svc-pop-btn:hover { background: #fff; }
+html.ice-night :is(.live-avatar, .live-pill:not(.is-good, .is-bad, .is-warn, .is-idle)) { color: #b5d8ff; }
+html.ice-night .live-day.is-none { background: #3a4d7c; }
+html.ice-night .task-chart .g { stroke: #33477a; }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""What is using the CPU and RAM, per app. Feeds the CPU / RAM popups on the Homepage dashboard.
+"""What is using the CPU and RAM, per app. Feeds the CPU, RAM and temperature popups on the Homepage dashboard.
 
-GET /api  -> {cpu, temp, mem, history, apps:[{id, name, kind, cpu, mem, top}]}
+GET /api  -> {cpu, temp, limit, cores_now:[{n, temp, load}], mem, history:[[cpu, mem, temp]], apps:[{id, name, kind, cpu, mem, top}]}
 
 Read only: it can't stop or change anything, and gives app and program names only,
 never command lines (those can hold passwords). Runs as a user service, taskman.service (scripts/install.sh sets it up).
@@ -95,12 +95,46 @@ def memory():
     return {"total": total, "free": free, "used": total - free, "swap": (m["SwapTotal"] - m["SwapFree"]) * 1024}
 
 
-def temperature():
+def sensor():
+    """folder of the CPU's temperature sensor"""
     for want in ("coretemp", "k10temp", "zenpower"):
         for d in glob.glob("/sys/class/hwmon/hwmon*"):
             if read(d + "/name").strip() == want and read(d + "/temp1_input").strip():
-                return int(read(d + "/temp1_input")) / 1000
+                return d
     return None
+
+
+def degrees(path):
+    v = read(path).strip()
+    return int(v) / 1000 if v.lstrip("-").isdigit() else None
+
+
+def temperature():
+    d = sensor()
+    return degrees(d + "/temp1_input") if d else None
+
+
+def core_times():
+    """core number -> (busy, total) ticks; the two threads of a hyper-threaded core are added together"""
+    out = {}
+    for cpu, rest in re.findall(r"^cpu(\d+) (.*)", read("/proc/stat"), re.M):
+        core = read(f"/sys/devices/system/cpu/cpu{cpu}/topology/core_id").strip()
+        v = [int(x) for x in rest.split()[:8]]
+        b, t = out.get(core, (0, 0))
+        out[core] = (b + sum(v) - v[3] - v[4], t + sum(v))
+    return out
+
+
+def cores_now(was, now):
+    """temperature and load of each core. Empty when the CPU has no sensor per core (most AMD)."""
+    d, found = sensor(), []
+    for p in glob.glob(d + "/temp*_label") if d else []:
+        m, t = re.fullmatch(r"Core (\d+)", read(p).strip()), degrees(p[:-5] + "input")
+        if m and t is not None:
+            (b0, t0), (b1, t1) = was.get(m[1], (0, 0)), now.get(m[1], (0, 0))
+            found.append((int(m[1]), t, round(100 * (b1 - b0) / (t1 - t0), 1) if t1 > t0 else 0))
+    # Linux skips numbers on some CPUs (0, 4, 8...), so count them 1, 2, 3...
+    return [{"n": i, "temp": t, "load": load} for i, (_, t, load) in enumerate(sorted(found), 1)]
 
 
 def title(key, kind):
@@ -132,11 +166,11 @@ def report():
         if answer[1] and time.monotonic() - answer[0] < 1.5:    # several open tabs share one reading
             return answer[1]
         if not last or not 1 <= time.monotonic() - last[0] <= 12:
-            last = (*snapshot(), busy())
+            last = (*snapshot(), busy(), core_times())
             time.sleep(1)
-        t0, old, b0 = last
-        (t1, new), b1 = snapshot(), busy()
-        last, span = (t1, new, b1), (t1 - t0) * CORES
+        t0, old, b0, c0 = last
+        (t1, new), b1, c1 = snapshot(), busy(), core_times()
+        last, span = (t1, new, b1, c1), (t1 - t0) * CORES
         containers([k for k, a in new.items() if a["kind"] == "container"])
         apps = []
         for key, a in new.items():
@@ -149,15 +183,16 @@ def report():
             name, note = title(key, a["kind"])
             apps.append({"id": key[:20], "name": name, "note": note, "cpu": round(max(0, min(100, 100 * spent / span)), 2), "mem": a["mem"],
                          "topCpu": max(use, key=lambda k: use[k]), "topMem": max(use, key=lambda k: use[k][1]), "count": len(a["procs"])})
-        total = b1[1] - b0[1]
-        out = {"cpu": round(100 * (b1[0] - b0[0]) / total, 1) if total else 0, "cores": CORES, "temp": temperature(), "mem": memory(),
+        total, chip = b1[1] - b0[1], sensor()
+        out = {"cpu": round(100 * (b1[0] - b0[0]) / total, 1) if total else 0, "cores": CORES, "temp": temperature(), "limit": degrees(chip + "/temp1_crit") if chip else None,
+               "cores_now": cores_now(c0, c1), "mem": memory(),
                "history": list(history), "apps": sorted(apps, key=lambda x: -x["cpu"])}
         answer = (time.monotonic(), out)
         return out
 
 
 def record():
-    """total CPU and RAM every 5 s for the 5 minute chart, and every 10 s a full reading so a click never waits"""
+    """total CPU, RAM and temperature every 5 s for the 5 minute chart, and every 10 s a full reading so a click never waits"""
     b, turn = busy(), 0
     while True:
         if turn % 2 == 0:
@@ -169,7 +204,7 @@ def record():
         time.sleep(5)
         n, m = busy(), memory()
         if n[1] > b[1]:
-            history.append([round(100 * (n[0] - b[0]) / (n[1] - b[1]), 1), round(100 * m["used"] / m["total"], 1)])
+            history.append([round(100 * (n[0] - b[0]) / (n[1] - b[1]), 1), round(100 * m["used"] / m["total"], 1), temperature()])
         b = n
 
 

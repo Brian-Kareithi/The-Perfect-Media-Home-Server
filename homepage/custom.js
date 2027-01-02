@@ -754,6 +754,112 @@
     else if (tries < 80) setTimeout(function () { markTasks(tries + 1); }, 250);
   })(0);
 
+  /* ---------- CPU temperature popup: every core -----------------------------
+     Data: scripts/taskman.py, "cores_now": [{n, temp, load}], "limit", and a third number in "history". */
+  var TEMP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.500V5a2.500 2.500 0 0 0-5 0v9.500a4.500 4.500 0 1 0 5 0z"/><path d="M11.500 9v8"/><path d="M18 6h2.500M18 10h2.500"/></svg>';
+
+  function deg(t) { return t == null ? "–" : Math.round(t) + "°C"; }
+
+  function renderTemps(box, d) {
+    var cores = d.cores_now || [], limit = d.limit || 95, top = cores.reduce(function (a, c) { return !a || c.temp > a.temp ? c : a; }, null);
+    box.innerHTML = "";
+    var sum = el("div", "stor-sum");
+    sum.appendChild(tile("Processor", deg(d.temp)));
+    sum.appendChild(tile(top ? "Hottest, core " + top.n : "Busy", top ? deg(top.temp) : Math.round(d.cpu) + "%"));
+    sum.appendChild(d.limit ? tile("Slows down at", deg(limit)) : tile("In use", Math.round(d.cpu) + "%"));
+    box.appendChild(sum);
+
+    var pts = (d.history || []).map(function (h) { return h[2]; }).filter(function (v) { return v != null; });
+    if (pts.length > 1) {
+      var lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts), a = Math.floor((lo - 4) / 10) * 10, b = Math.ceil((hi + 4) / 10) * 10;
+      var xy = pts.map(function (v, k) { return (300 - (pts.length - 1 - k) * 5).toFixed(1) + "," + (58 - (v - a) / (b - a) * 54).toFixed(1); });
+      var c = el("div", "task-chart");
+      c.innerHTML = '<svg viewBox="0 0 300 61" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 4H300M0 31H300"/><path class="a" d="M' + xy[0].split(",")[0] + ",61L" + xy.join("L") + 'L300,61Z"/><path class="l" d="M' + xy.join("L") + '"/></svg>';
+      var cap = el("div", "stor-cap");
+      cap.appendChild(el("span", null, "Last 5 minutes")); cap.appendChild(el("span", null, "Between " + Math.round(lo) + " and " + deg(hi)));
+      c.appendChild(cap); box.appendChild(c);
+    }
+
+    head(box, "Cores", cores.length ? "temperature and load" : "", "is-muted");
+    box.lastChild.classList.add("live-head-sub");
+    if (!cores.length) return empty(box, "This processor reports one temperature for all its cores.");
+    var grid = el("div", "cores");
+    cores.forEach(function (c) {
+      var t = el("div", "core" + (c.temp >= limit - 12 ? " is-hot" : c.temp >= limit - 30 ? " is-warm" : ""));
+      t.style.setProperty("--p", Math.max(4, Math.min(100, c.load)) + "%");
+      t.appendChild(el("span", null, "Core " + c.n));
+      t.appendChild(el("b", null, deg(c.temp)));
+      t.appendChild(el("span", null, Math.round(c.load) + "% busy"));
+      t.appendChild(el("i"));
+      grid.appendChild(t);
+    });
+    box.appendChild(grid);
+  }
+
+  LIVE["Temperature"] = { label: "Cores", every: 3000, load: loadTasks, render: renderTemps };
+
+  function openTemps() {
+    openTasks("cpu");
+    current = { name: "Temperature" };
+    panel.className = "svc-pop no-stats stor-pop";
+    panel.setAttribute("aria-label", "CPU temperature");
+    panel.querySelector(".svc-pop-icon").innerHTML = TEMP_SVG;
+    panel.querySelector(".svc-pop-name").textContent = "CPU temperature";
+    panel.querySelector(".svc-pop-desc").textContent = "How warm each core is";
+    clearInterval(sectionTimer);
+    refreshSection();
+    sectionTimer = setInterval(refreshSection, LIVE["Temperature"].every);
+  }
+
+  // header() names the tiles; the one called "CPU temp" opens this popup
+  function markTemp(r) {
+    if (r.__temp || !r.querySelector('[data-l="CPU temp"]')) return;
+    r.__temp = true;
+    r.classList.add("stor-tile"); r.setAttribute("role", "button"); r.setAttribute("tabindex", "0"); r.setAttribute("aria-label", "Temperature of each core");
+    r.addEventListener("click", function (e) { e.stopPropagation(); openTemps(); });
+    r.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTemps(); } });
+  }
+
+  /* ---------- the sky follows the clock -------------------------------------
+     Hour, top colour, bottom colour, line colour. In between, the colours blend.
+     The cards are dark before DAY_START and after DAY_END. Change the hours or colours here. */
+  var DAY_START = 6, DAY_END = 18.5, DAY_SKY = [
+    [0, "#000000", "#080b13", "#5b76ad"],        // night: black
+    [5, "#000000", "#0c1222", "#5b76ad"],
+    [5.99, "#141b33", "#2b3152", "#8fa8dc"],     // first light
+    [6, "#ffffff", "#f3f7ff", "#2998f5"],        // early morning: white
+    [8.5, "#ffffff", "#fffaf2", "#5aa9ee"],
+    [12, "#ffdcae", "#fff0da", "#e88a24"],       // midday: orange
+    [15, "#ffcd92", "#ffe7c8", "#e37a1c"],
+    [18.49, "#ffb289", "#ffd6bf", "#d65c34"],    // sunset
+    [18.5, "#2c1a3a", "#54304a", "#e08a78"],     // dusk
+    [20, "#0a0a16", "#171529", "#7f7bb5"],
+    [21, "#000000", "#080b13", "#5b76ad"],
+    [24, "#000000", "#080b13", "#5b76ad"]
+  ];
+
+  function blend(a, b, t) {
+    return "#" + [1, 3, 5].map(function (i) {
+      var x = parseInt(a.substr(i, 2), 16), y = parseInt(b.substr(i, 2), 16);
+      return ("0" + Math.round(x + (y - x) * t).toString(16)).slice(-2);
+    }).join("");
+  }
+
+  var wasNight;
+  function daylight(at) {
+    var now = new Date(), h = typeof at === "number" ? at : now.getHours() + now.getMinutes() / 60, k = 1, root = document.documentElement;
+    while (k < DAY_SKY.length - 1 && DAY_SKY[k][0] <= h) k++;
+    var a = DAY_SKY[k - 1], b = DAY_SKY[k], t = (h - a[0]) / (b[0] - a[0]), night = h < DAY_START || h >= DAY_END;
+    var set = function () {
+      ["--sky-a", "--sky-b", "--sky-line"].forEach(function (p, i) { root.style.setProperty(p, blend(a[i + 1], b[i + 1], t)); });
+      root.classList.toggle("ice-night", night);
+    };
+    var flips = wasNight !== night && scene;
+    wasNight = night;
+    if (flips && document.startViewTransition && !document.hidden && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(set).ready.catch(function () { /* skipped: the colours are set anyway */ });
+    else set();
+  }
+
   // the storage tile = the disk resource (cpu, memory, disk order) in the first resources widget
   function storageTile(t) {
     var tileEl = t.closest && t.closest("#widgets-wrap .information-widget-resource");
@@ -1152,6 +1258,7 @@
       else if (/^up(time)?$/.test(k)) s = "running";
       else if (k === "temp") s = "CPU temp";
       if (l.getAttribute("data-l") !== s) l.setAttribute("data-l", s);
+      markTemp(r);
       r.style.setProperty("--l", bar && !dry ? bar.style.width || "0%" : "0%");
     });
     top.querySelectorAll('[class*="information-widget-openmeteo"] .widget-inner-text').forEach(function (w) {
@@ -1177,8 +1284,8 @@
     var lines = "";
     for (var i = 0; i < 9; i++) lines += "M" + (W * 0.74 + i * 12) + " 0C" + (W * 0.66 + i * 20) + " " + H * 0.35 + " " + (W * 1.02 - i * 6) + " " + H * 0.6 + " " + (W * 0.9 + i * 13) + " " + H + "M" + (W * 0.05 - i * 9) + " 0C" + (W * 0.17 - i * 14) + " " + H * 0.35 + " " + (-W * 0.04 + i * 9) + " " + H * 0.6 + " " + (W * 0.12 - i * 11) + " " + H;
     scene.setAttribute("viewBox", "0 0 " + W + " " + H);
-    scene.innerHTML = '<defs><linearGradient id="ice-sky" x2="0" y2="1"><stop stop-color="#dbeaff"/><stop offset="1" stop-color="#f3f7ff"/></linearGradient></defs>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#ice-sky)"/><path fill="none" stroke="#2998f5" stroke-opacity=".22" d="' + lines + '"/>';
+    scene.innerHTML = '<defs><linearGradient id="ice-sky" x2="0" y2="1"><stop style="stop-color:var(--sky-a)"/><stop offset="1" style="stop-color:var(--sky-b)"/></linearGradient></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#ice-sky)"/><path fill="none" style="stroke:var(--sky-line)" stroke-opacity=".22" d="' + lines + '"/>';
   }
 
   /* ---------- Jellyfin: what is playing, on the card ----------------------- */
@@ -1268,7 +1375,7 @@
     var c = document.querySelector("#layout-groups .service-card");
     var ready = c && Object.keys(c).some(function (k) { return k.indexOf("__react") === 0; });
     if (!ready && !(c && tries > 60)) { if (tries < 1200) setTimeout(function () { start(tries + 1); }, 50); return; }
-    paint(); sky(); startFeeds();
+    daylight(); setInterval(daylight, 60000); paint(); sky(); startFeeds();
     setInterval(paint, 2000);
     var t;
     window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(sky, 80); });
