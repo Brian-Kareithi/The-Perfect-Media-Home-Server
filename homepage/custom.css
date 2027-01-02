@@ -330,7 +330,7 @@ li[data-slot="small"] .ice-name { white-space: normal; line-height: 1.2; }
   html.ice-on #layout-groups { flex: none; min-height: 0; grid-template: none / repeat(12, minmax(0, 1fr)); grid-auto-rows: auto; }
   html.ice-on li.service { grid-column: span var(--tab); grid-row: auto; height: 236px; }
   html.ice-on li.service[data-slot="hero"] { height: 320px; }
-  html.ice-on li.service[data-slot="small"] { height: 160px; }
+  html.ice-on li.service[data-slot="small"] { height: auto; min-height: 160px; }   /* as tall as the card beside it */
 }
 @media (max-width: 620px) {
   :root, html.dark, html.light { --gap: 12px; --pad: 14px; --r: 22px; }
@@ -340,7 +340,7 @@ li[data-slot="small"] .ice-name { white-space: normal; line-height: 1.2; }
   [class*="information-widget-openmeteo"] .widget-inner-text[data-t]::after { white-space: normal; }
   html.ice-on li.service { grid-column: 1 / -1; height: auto; max-height: 250px; }
   html.ice-on li.service[data-slot="hero"] { height: 310px; max-height: none; }
-  html.ice-on li.service[data-slot="small"] { height: auto; }
+  html.ice-on li.service[data-slot="small"] { min-height: 0; }
   .ice-list { flex: 0 1 auto; flex-wrap: nowrap; }
   .ice-row:nth-child(n + 5) { display: none; }
   .ice-chip { gap: 9px; font-size: 13px; }
