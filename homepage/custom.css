@@ -503,7 +503,7 @@ li.service[data-name="Night sleep"] :is(.ice-sub, .ice-big small) { color: #fff;
 }
 /* shorter screens: small print goes first, the popups have it */
 @media (max-width: 620px) and (max-height: 760px) { li[data-name="Seerr"] .ice-sub { display: none; } }
-@media (max-width: 620px) and (max-height: 690px) { .ice-beats, li[data-pslot="lib"] .ice-sub { display: none; } }
+@media (max-width: 620px) and (max-height: 690px) { .ice-beats, .ice-bar3, li[data-pslot="lib"] .ice-sub { display: none; } }
 @media (max-width: 620px) and (max-height: 635px) {
   :root, html.dark, html.light { --gap: 5px; --p-hero: minmax(46px, 1fr); --p-lib: minmax(46px, .9fr); --p-wide: minmax(56px, 1.1fr); --p-foot: minmax(56px, 1.1fr); --p-chip: minmax(28px, .5fr); }
   li[data-slot="lib"] .ice-sub, .ice-st + .ice-st { display: none; }
