@@ -70,7 +70,7 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 <h2 align="center" id="the-pages">The pages</h2>
 <p align="center"><em>Each one is designed around the thing it does, on a PC or a phone.</em></p>
 
-<p align="center"><img src="docs/dashboard.webp" alt="The Homepage dashboard: glass cards over an icy sea, each one showing what its app is doing" width="100%"></p>
+<p align="center"><img src="docs/dashboard.webp" alt="The Homepage dashboard: liquid glass cards of different sizes floating over an icy sea, each one listing what its app is doing" width="100%"></p>
 
 <table>
 <tr>
@@ -518,7 +518,7 @@ cp homepage/*.yaml homepage/custom.css homepage/custom.js "$(grep ^APPDATA= .env
 docker compose up -d homepage
 ```
 
-The cards use the API keys from `.env` (`{{HOMEPAGE_VAR_...}}` in [`homepage/services.yaml`](homepage/services.yaml)), so no keys are written in config files. [`custom.css`](homepage/custom.css) and [`custom.js`](homepage/custom.js) are the "Ice Glass" look: clear cards over an icy sea, where **the water stands as high as your disks are full**. Each card shows its own app: what is playing in Jellyfin (with a pause button), the playlist Spotify Downloader is on, one block per Uptime Kuma monitor, one arc per day for internet drops. Cards you don't use leave no gap. Copy both files, they belong together. Click a card for live details: who is watching what in Jellyfin, every Uptime Kuma monitor, and the free space on each disk (click the storage number at the top). Click the **CPU** or **RAM** number for a small task manager: a 5 minute graph and every app using it, biggest first (needs `taskman.py` from [section 8](#8-install-the-automation)).
+The cards use the API keys from `.env` (`{{HOMEPAGE_VAR_...}}` in [`homepage/services.yaml`](homepage/services.yaml)), so no keys are written in config files. [`custom.css`](homepage/custom.css) and [`custom.js`](homepage/custom.js) are the "Ice Glass" look: liquid glass cards, each its own size, floating over an icy sea. The CPU, memory and disk tiles at the top **fill with water as they fill up**. Each card shows what its app is doing now: who is watching what in Jellyfin (with a pause button), downloads and upcoming releases in Sonarr and Radarr, every active torrent, the playlist Spotify Downloader is on, each Uptime Kuma monitor, and the latest internet drops. A dot is green while the app is running and red when it is down. Cards you don't use leave no gap. The glass bends what is behind its edges in Chrome and Edge; other browsers show plain frosted glass. Copy both files, they belong together. Click a card for live details: who is watching what in Jellyfin, every Uptime Kuma monitor, and the free space on each disk (click the storage number at the top). Click the **CPU** or **RAM** number for a small task manager: a 5 minute graph and every app using it, biggest first (needs `taskman.py` from [section 8](#8-install-the-automation)).
 
 Small movements show what is going on: sound bars while Jellyfin plays (they freeze when everyone has paused), a list of streams that scrolls inside the Jellyfin card when more than two are playing, a running line while qBittorrent moves data, numbers that slide in when they change. They switch off by themselves if your device is set to reduce motion.
 

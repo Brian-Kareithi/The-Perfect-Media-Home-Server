@@ -1,4 +1,4 @@
-/* Homepage, "Ice Glass" look: drawn cards, the sea behind them, and the popups.
+/* Homepage, "Ice Glass" look: liquid glass cards, the sea behind them, and the popups.
    Copy to APPDATA/homepage/custom.js. The styles are in custom.css.
 
    Popups first.    Click a card -> popup with what the service is for, live stats, address and an Open button.
@@ -393,7 +393,7 @@
     var box = panel.querySelector(".svc-pop-stats");
     if (!card || !box || box.querySelector("details[open]")) return;      // an opened error stays open
     var parts = Array.prototype.filter.call(card.children, function (c) {
-      return !c.classList.contains("service-title") && !c.classList.contains("ice");
+      return !c.classList.contains("service-title") && !c.classList.contains("ice") && !c.classList.contains("ice-glass");
     });
     box.innerHTML = "";
     parts.forEach(function (p) {
@@ -818,34 +818,7 @@
   /* ---------- drawings --------------------------------------------------- */
 
   // behind Jellyfin when nothing with a picture is playing
-  var FILM = '<svg class="ice-art" viewBox="0 0 700 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ice-f1" x2="0" y2="1"><stop stop-color="#101a52"/><stop offset=".6" stop-color="#5b4fb5"/><stop offset="1" stop-color="#e59ac0"/></linearGradient><linearGradient id="ice-f2" x2="0" y2="1"><stop stop-color="#5df0d0" stop-opacity="0"/><stop offset="1" stop-color="#5df0d0" stop-opacity=".75"/></linearGradient></defs><rect width="700" height="340" fill="url(#ice-f1)"/><path d="M-20 0Q160 90 300 60T560 70T720 30V130Q600 160 480 118T240 128T-20 110Z" fill="url(#ice-f2)" opacity=".8"/><circle cx="604" cy="138" r="27" fill="#fff4dc"/><path d="M0 232L110 130 170 190 262 92 372 220 450 158 560 236 640 176 700 214V340H0Z" fill="#3c3a92"/><path d="M262 92L300 136 272 150 250 138 228 128ZM110 130L136 156 114 166 90 149Z" fill="#dfe6ff"/><path d="M0 262Q170 214 350 250T700 236V340H0Z" fill="#1b2264"/><g transform="translate(446 168)"><path d="M0 84V34L32 8 64 34V84Z" fill="#0d1440"/><path d="M-9 38L32 2 73 38" fill="none" stroke="#dfe6ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="44" width="20" height="20" fill="#ffd782"/></g></svg>';
-
-  var SKY = '<svg class="ice-art" viewBox="0 0 320 220" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ice-k"><stop stop-color="#8fd3f7"/><stop offset=".08" stop-color="#2998f5"/><stop offset=".36" stop-color="#55c8e8"/><stop offset=".46" stop-color="#e5b4a8"/><stop offset=".54" stop-color="#6f63bd"/><stop offset=".66" stop-color="#1a2560"/><stop offset=".9" stop-color="#1a2560"/><stop offset="1" stop-color="#7f78bd"/></linearGradient></defs><rect width="320" height="220" fill="url(#ice-k)"/><path d="M0 158Q80 136 160 156T320 150V220H0Z" fill="#123a78" opacity=".85"/><path d="M0 186Q90 168 180 184T320 178V220H0Z" fill="#0a1a4c"/></svg>' +
-    '<svg class="ice-art" viewBox="0 0 320 220" aria-hidden="true"><circle cx="92" cy="96" r="19" fill="#ffdf7a"/><path d="M222 70a24 24 0 1 0 26 32 20 20 0 0 1-26-32z" fill="#fff"/></svg>';
-
-  var FLOW = '<svg class="ice-art ice-flow" viewBox="0 0 560 190" preserveAspectRatio="none" aria-hidden="true"><g stroke="#2998f5" stroke-width="5" stroke-dasharray="34 26">' +
-    [62, 80, 98].map(function (y, i) { return '<path d="M-20 ' + y + "C140 " + (y - 44) + " 300 " + (y + 44) + " 580 " + (y - 14) + '" style="animation-duration:' + (0.8 + i * 0.25) + 's"/>'; }).join("") + "</g></svg>";
-
-  // a small Wi-Fi sign where each arc is one day, midnight at the left end, today on the outside. Red = offline.
-  function wifi(d) {
-    var now = d.now || Date.now() / 1000, days = (d.days || []).slice(-7).reverse(), h = "";
-    for (var i = 0; i < 7; i++) {
-      var x = days[i] || {}, r = 130 - i * 17, d0 = x.d0 || 0, len = (x.d1 - x.d0) || 86400;
-      var at = function (t) { var a = (215 + t * 110) * Math.PI / 180; return (150 + Math.cos(a) * r).toFixed(1) + " " + (152 + Math.sin(a) * r).toFixed(1); };
-      var arc = function (a, b, cls) { return '<path class="' + cls + '" d="M' + at(a) + "A" + r + " " + r + " 0 0 1 " + at(b) + '"/>'; };
-      h += arc(0, 1, "f");
-      if (!x.tracked) continue;
-      var end = Math.min(1, (now - d0) / len);
-      if (end > 0) h += arc(0, end, "u");
-      (d.log || []).forEach(function (o) {
-        var a = (o.startTs - d0) / len, b = ((o.endTs || now) - d0) / len;
-        if (b <= 0 || a >= 1) return;
-        a = Math.max(0, a); b = Math.min(1, Math.max(b, a + 0.045));
-        h += arc(Math.min(a, 0.955), b, "d");
-      });
-    }
-    return h + '<circle cx="150" cy="150" r="8"/>';
-  }
+  var FILM = '<svg class="ice-art" viewBox="0 0 700 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ice-f1" x2="0" y2="1"><stop stop-color="#16225c"/><stop offset="1" stop-color="#6d63bd"/></linearGradient></defs><rect width="700" height="340" fill="url(#ice-f1)"/><circle cx="500" cy="124" r="22" fill="#fff4dc"/><path d="M0 236L120 150 190 206 300 112 420 226 510 172 610 232 700 188V340H0Z" fill="#37367f"/><path d="M0 272Q170 226 350 260T700 246V340H0Z" fill="#1b2264"/></svg>';
 
   var PP = { play: '<path d="M8 5.500v13l11-6.500z"/>', pause: '<path d="M7 5h3.600v14H7zM13.400 5H17v14h-3.600z"/>' };
 
@@ -866,126 +839,164 @@
      top: extra markup in the name row, body: the rest. data-v marks a text that is
      filled in later, by show(face, {name: value}). */
 
-  var BIG = '<span class="ice-big"><b data-v="n"></b><small data-v="u"></small></span>', SUB = '<span class="ice-sub" data-v="s"></span>';
-  var END = '<span class="ice-end">' + BIG + SUB + "</span>";
-  var GHOST = '<span class="ice-ghost" aria-hidden="true"></span>';
+  var HEAD = '<span class="ice-end"><span class="ice-big"><b data-v="n"></b><small data-v="u"></small></span><span class="ice-sub" data-v="s"></span></span>';
+  var END = HEAD + '<span class="ice-list"></span>';
 
-  function library(what) {
-    return { body: GHOST + END, read: function (b) {
-      return { n: b[what], u: what, s: plural(num(b.wanted) || 0, "wanted", "wanted") + ", " + (b.queued || 0) + " queued" };
+  function count(v) { var x = num(v); return isFinite(x) ? x.toLocaleString() : v || "0"; }
+  function speed(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MiB/s" : Math.round(n / 1024) + " KiB/s"; }
+
+  // "today", "Tue", "14 Mar"
+  function day(t) {
+    var d = new Date(t), a = new Date(); a.setHours(0, 0, 0, 0);
+    var n = Math.floor((d - a) / 864e5);
+    return n === 0 ? "today" : n === 1 ? "tomorrow" : n > 1 && n < 7 ? d.toLocaleDateString("en-GB", { weekday: "short" }) : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  }
+
+  // the lines under the number. l: left, r: right, p: progress 0-100, c: is-good / is-bad / is-wait for a dot.
+  // Lines that don't fit the card are left out whole (custom.css).
+  function rowsHTML(rows) {
+    return rows.map(function (x) {
+      return '<span class="ice-row' + (x.p != null ? " has-bar" : "") + '">' + (x.c ? '<i class="ice-pt ' + x.c + '"></i>' : "") + "<span>" + esc(x.l) + "</span><em>" + esc(x.r) + "</em>" +
+        (x.p != null ? '<u><i style="width:' + Math.max(0, Math.min(100, x.p)).toFixed(0) + '%"></i></u>' : "") + "</span>";
+    }).join("");
+  }
+
+  // a Sonarr or Radarr download: how far, and how long still
+  function queued(q, title) {
+    return (Array.isArray(q) ? q : []).slice(0, 4).map(function (x) {
+      var p = x.size > 0 ? (1 - x.sizeLeft / x.size) * 100 : 0, t = /^(?:(\d+)\.)?(\d+):(\d+)/.exec(x.timeLeft || "");
+      var left = t ? dur((+(t[1] || 0) * 24 + +t[2]) * 3600 + +t[3] * 60) : "";
+      return { l: title(x), r: Math.floor(p) + "%" + (left && left !== "0s" ? ", " + left + " left" : ""), p: p };
+    });
+  }
+
+  // the next few releases
+  function soon(list, when, title) {
+    var a = new Date(); a.setHours(0, 0, 0, 0);
+    return (Array.isArray(list) ? list : []).map(function (x) { return { t: when(x), l: title(x) }; })
+      .filter(function (x) { return x.t >= +a; }).sort(function (x, y) { return x.t - y.t; }).slice(0, 5)
+      .map(function (x) { return { l: x.l, r: day(x.t) }; });
+  }
+
+  function library(what, rows) {
+    return { body: END, read: function (b) {
+      return { n: b[what], u: what, s: count(b.wanted) + " wanted, " + count(b.queued) + " queued", rows: rows() };
     } };
   }
 
   var FACE = {
     "Jellyfin": {
-      cls: "is-dark", top: '<span class="ice-chip"></span><span class="ice-eq is-tune" aria-hidden="true"><i></i><i></i><i></i><i></i></span>',
+      cls: "is-dark", top: '<span class="ice-chip"></span><span class="ice-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>',
       body: '<span class="ice-film">' + FILM + '<span class="ice-shot"></span><i></i></span><span class="ice-end ice-now"></span>',
       read: function (b, f) {
+        var c = data.counts;
+        if (c && c.MovieCount != null) b = { movies: count(c.MovieCount), series: count(c.SeriesCount), episodes: count(c.EpisodeCount) };
         setHTML(f.querySelector(".ice-chip"), (data.playing > 2 ? "<span><b>" + data.playing + "</b> playing</span>" : "") + ["movies", "series", "episodes"].filter(function (k) { return b[k]; }).map(function (k) { return "<span><b>" + esc(b[k]) + "</b> " + k + "</span>"; }).join(""));
         if (data.sessions) paintJellyfin(data.sessions);
         return {};
       }
     },
-    "Sonarr": library("series"),
-    "Radarr": library("movies"),
-    "Lidarr": library("artists"),
+    "Sonarr": library("series", function () {
+      return queued(data.sonarrQueue, function (x) { return x.episodeTitle || "Episode"; }).concat(soon(data.sonarrNext, function (x) { return Date.parse(x.airDateUtc); }, function (x) {
+        return (x.series ? x.series.title + " " : "") + x.seasonNumber + "x" + pad(x.episodeNumber);
+      }));
+    }),
+    "Radarr": library("movies", function () {
+      var all = (data.radarrMovies || {}).all || [];
+      return queued(data.radarrQueue, function (x) { var m = all.filter(function (y) { return y.id === x.movieId; })[0]; return m ? m.title : "Movie"; }).concat(soon(data.radarrNext, function (x) {
+        var now = Date.now() - 864e5, t = [x.digitalRelease, x.physicalRelease, x.inCinemas].map(Date.parse).filter(function (v) { return v >= now; });
+        return t.length ? Math.min.apply(null, t) : 0;
+      }, function (x) { return x.title; }));
+    }),
+    "Lidarr": library("artists", function () {
+      return soon(data.lidarrNext, function (x) { return Date.parse(x.releaseDate); }, function (x) { return (x.artist ? x.artist.artistName + ", " : "") + x.title; });
+    }),
     "Seerr": {
-      body: '<span class="ice-end">' + BIG + '<span class="ice-bar3"><i></i><i></i><i></i></span>' + SUB + "</span>",
-      read: function (b, f) {
-        var done = b.available ? "available" : "completed", v = [b.pending, b.approved, b[done]];
-        f.querySelectorAll(".ice-bar3 i").forEach(function (i, k) { var x = num(v[k]) || 0; i.style.flexGrow = Math.sqrt(x); i.hidden = !x; });
-        return { n: b.pending, u: "waiting for a yes", s: (b.approved || 0) + " approved, " + (b[done] || 0) + " " + done };
+      body: END, read: function (b) {
+        var done = b.available ? "available" : "completed", is = data.seerrIssues;
+        return { n: b.pending, u: "waiting for a yes", s: count(b.approved) + " approved, " + count(b[done]) + " " + done,
+          rows: is ? [{ l: "Open issues", r: count(is.open) }] : [] };
       }
     },
     "qBittorrent": {
-      body: FLOW + '<span class="ice-end ice-two"><span><span class="ice-big"><b data-v="n"></b><small data-v="u"></small></span><span class="ice-sub" data-v="s"></span></span>' +
-        '<span><span class="ice-big"><b data-v="n2"></b><small data-v="u2"></small></span><span class="ice-sub" data-v="s2"></span></span></span>',
-      read: function (b, f) {
-        var d = (b.download || "").split(/\s+/), u = (b.upload || "").split(/\s+/);
-        f.classList.toggle("is-still", !(num(d[0]) > 0 || num(u[0]) > 0));
-        return { n: d[0], u: (d[1] || "") + " down", s: (b.leech || 0) + " downloading", n2: u[0], u2: (u[1] || "") + " up", s2: (b.seed || 0) + " seeding" };
+      body: '<span class="ice-two">' + HEAD + HEAD.replace(/data-v="(.)"/g, 'data-v="$12"') + '</span><span class="ice-list"></span>',
+      read: function (b) {
+        var d = (b.download || "").split(/\s+/), u = (b.upload || "").split(/\s+/), all = Array.isArray(data.torrents) ? data.torrents : [];
+        var down = all.filter(function (t) { return /^(downloading|forcedDL|stalledDL|metaDL)$/.test(t.state); }).sort(function (x, y) { return y.dlspeed - x.dlspeed || y.progress - x.progress; });
+        var up = all.filter(function (t) { return down.indexOf(t) < 0 && t.upspeed > 0; }).sort(function (x, y) { return y.upspeed - x.upspeed; });
+        return { n: d[0], u: (d[1] || "") + " down", s: count(b.leech) + " downloading", n2: u[0], u2: (u[1] || "") + " up", s2: count(b.seed) + " seeding",
+          rows: down.slice(0, 4).map(function (t) { return { l: t.name, r: Math.floor(t.progress * 100) + "%, " + speed(t.dlspeed), p: t.progress * 100 }; })
+            .concat(up.slice(0, 4).map(function (t) { return { l: t.name, r: speed(t.upspeed) + " up" }; })) };
       }
     },
     "Spotify Downloader": {
-      cls: "is-spotify is-dark", top: '<span class="ice-eq" aria-hidden="true"><i></i><i></i><i></i></span>',
-      body: '<span class="ice-end ice-song"><span class="ice-cover"></span><span class="ice-grow"><b class="ice-title" data-v="t"></b><span class="ice-sub" data-v="p"></span><span class="ice-pr"><i></i></span></span></span>' + END,
+      body: '<span class="ice-end ice-song"><span class="ice-cover"></span><span class="ice-grow"><b class="ice-title" data-v="t"></b><span class="ice-sub" data-v="p"></span></span></span>' + END,
       read: function (b, f) {
-        var now = data.spotify && data.spotify.now, busy = num(b.active) > 0;
-        f.classList.toggle("is-busy", busy); f.classList.toggle("has-song", !!now);
-        if (now) {
-          setHTML(f.querySelector(".ice-cover"), /^https?:\/\//.test(now.cover || "") ? '<img src="' + esc(now.cover) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : "");
-          f.querySelector(".ice-pr i").style.width = (now.total ? Math.min(100, now.done / now.total * 100) : 0) + "%";
-        }
-        return { n: b.tracks, u: "songs saved", s: (busy ? plural(num(b.active), "download") + " running, " : "") + plural(num(b.playlists) || 0, "playlist"),
-          t: now ? now.name : "", p: now ? (now.total ? now.done + " of " + plural(now.total, "song") : "Getting the list of songs") : "" };
+        var now = data.spotify && data.spotify.now, run = num(b.active) || 0, lists = plural(num(b.playlists) || 0, "playlist");
+        f.classList.toggle("has-song", !!now);
+        if (now) setHTML(f.querySelector(".ice-cover"), /^https?:\/\//.test(now.cover || "") ? '<img src="' + esc(now.cover) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : "");
+        return { t: now ? now.name : "", p: now ? (now.total ? "Downloading now" : "Getting the list of songs") : "", n: b.tracks, u: "songs saved", s: lists,
+          rows: (now && now.total ? [{ l: now.done + " of " + plural(now.total, "song"), r: Math.floor(now.done / now.total * 100) + "%", p: now.done / now.total * 100 }] : [])
+            .concat(now ? [{ l: "Saved so far", r: plural(num(b.tracks) || 0, "song") + ", " + lists }] : [], run > 1 ? [{ l: "In line", r: String(run - 1) }] : []) };
       }
     },
     "Prowlarr": {
       body: END, read: function (b) {
         var bad = (num(b["fail grabs"]) || 0) + (num(b["fail queries"]) || 0);
-        return { n: b.grabs, u: "grabs", s: (b.queries || 0) + " searches, " + bad.toLocaleString() + " failed" };
+        return { n: b.grabs, u: "grabs", s: count(b.queries) + " searches, " + count(bad) + " failed",
+          rows: ((data.indexers || {}).indexers || []).slice().sort(function (x, y) { return y.numberOfGrabs - x.numberOfGrabs; }).slice(0, 5).map(function (x) { return { l: x.indexerName, r: count(x.numberOfGrabs) }; }) };
       }
     },
-    "FlareSolverr": { body: '<span class="ice-end">' + SUB + "</span>", read: function () { return { s: "Helping Prowlarr past Cloudflare" }; } },
+    "FlareSolverr": { body: END, read: function () { return { s: "Gets Prowlarr past Cloudflare" }; } },
     "Uptime Kuma": {
-      body: '<span class="ice-end"><span class="ice-beats"></span>' + BIG + SUB + "</span>",
-      noAnswer: "Press for how to set it up",
+      body: END, noAnswer: "Press for how to set it up",
       read: function (b, f) {
-        var m = data.kuma || [], down = m.filter(function (x) { return x.status === 0; });
-        setHTML(f.querySelector(".ice-beats"), m.map(function (x) { return '<i class="' + (x.status === 0 ? "is-bad" : x.status === 1 ? "" : "is-wait") + '" title="' + esc(x.name) + '"></i>'; }).join(""));
+        var m = data.kuma || [], down = m.filter(function (x) { return x.status === 0; }), up = num(b["sites up"]), off = num(b["sites down"]) || 0;
         f.classList.toggle("is-alert", !!down.length);
-        var up = num(b["sites up"]), off = num(b["sites down"]) || 0;
-        return { n: b["sites up"], u: isFinite(up) ? "of " + (up + off) + " up" : "", s: down.length ? names(down.map(function (x) { return x.name; })) + (down.length > 1 ? " are down" : " is down") : b.uptime ? b.uptime + " over the last day" : "" };
+        return { n: b["sites up"], u: isFinite(up) ? "of " + (up + off) + " up" : "", s: down.length ? names(down.map(function (x) { return x.name; })) + (down.length > 1 ? " are down" : " is down") : b.uptime ? b.uptime + " over the last day" : "",
+          rows: down.concat(m.filter(function (x) { return x.status !== 0; })).map(function (x) { return { l: x.name, r: x.status === 0 ? "down" : x.ping != null ? x.ping + " ms" : "", c: x.status === 0 ? "is-bad" : x.status === 1 ? "is-good" : "is-wait" }; }) };
       }
     },
     "Night sleep": {
-      cls: "is-dark", body: SKY + END,
+      body: END,
       read: function (b) {
-        var s = data.sleep || {}, t = b["sleeps in"], o = { n: t, u: /\d/.test(t || "") ? "left" : "", s: b.uptime ? "On for " + b.uptime : "" };
-        if (s.state === "cancelled") { o.n = "Staying on"; o.s = "Tonight's sleep is cancelled"; }
-        else if (s.state === "offline") { o.n = "Not running"; o.s = "The sleep timer has stopped"; }
+        var s = data.sleep || {}, t = b["sleeps in"], o = { n: t, u: /\d/.test(t || "") ? "left" : "", s: "", rows: b.uptime ? [{ l: "On for", r: b.uptime }] : [] };
+        if (s.state === "cancelled") { o.n = "Staying on"; o.u = ""; o.s = "Tonight's sleep is cancelled"; }
+        else if (s.state === "offline") { o.n = "Not running"; o.u = ""; o.s = "The sleep timer has stopped"; }
         else if (s.state === "waiting") { if (!o.u) o.n = "Waiting"; o.s = "Someone is still watching"; }
-        else if (s.state === "done" || s.state === "off") o.n = "Not tonight";
+        else if (s.state === "done" || s.state === "off") { o.n = "Not tonight"; o.u = ""; }
         else if (s.sleep_at) o.s = new Date(s.sleep_at * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: s.tz || undefined }) + (s.wake_hm ? " to " + s.wake_hm : "");
         if (o.n) o.n = o.n.charAt(0).toUpperCase() + o.n.slice(1);
         return o;
       }
     },
     "Speedtest": {
-      cls: "is-speed is-dark",
-      body: '<span class="ice-lanes">' + ["down", "up", "ping"].map(function (k) { return '<span class="ice-lane" data-k="' + k + '"><b data-v="' + k + '"></b><span data-v="' + k + '-u"></span></span>'; }).join("") + "</span>",
-      read: function (b, f) {
-        var v = { down: num(b.down), up: num(b.up), ping: num(b.ping) }, top = Math.max(v.down || 0, v.up || 0, 1), o = {};
-        f.querySelectorAll(".ice-lane").forEach(function (l) {
-          var k = l.getAttribute("data-k"), ok = isFinite(v[k]);
-          l.style.setProperty("--w", !ok ? "0%" : k === "ping" ? "52%" : 52 + 36 * v[k] / top + "%");
-          l.classList.toggle("is-empty", !ok);
-          o[k] = ok ? v[k].toLocaleString(undefined, { maximumFractionDigits: v[k] < 100 ? 1 : 0 }) : "";
-          o[k + "-u"] = ok ? { down: "Mbps down", up: "Mbps up", ping: "ms" }[k] : { down: "No test yet", up: "", ping: "" }[k];
-        });
-        return o;
+      body: END, read: function (b) {
+        var r = function (v) { v = num(v); return isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: v < 100 ? 1 : 0 }) : ""; };
+        if (!r(b.down)) return { n: "", u: "", s: "No test yet", rows: [] };
+        var t = (data.speed || {}).time, at = typeof t === "number" ? (t < 1e12 ? t * 1000 : t) : Date.parse(t);
+        return { n: r(b.down), u: "Mbps down", s: at ? "Tested " + ago(at) : "", rows: [{ l: "Upload", r: r(b.up) + " Mbps" }, { l: "Ping", r: r(b.ping) + " ms" }] };
       }
     },
     "Internet Outages": {
-      cls: "is-net", body: '<svg class="ice-wifi" viewBox="36 13 228 150" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><g></g></svg>' + END,
-      read: function (b, f) {
-        var d = data.outages, up = (b.internet || "").toUpperCase() !== "DOWN", c = num(b["drops 7d"]);
-        f.classList.toggle("is-off", !up);
-        if (d && d.hasData) setHTML(f.querySelector(".ice-wifi g"), wifi(d));
-        return { n: b.internet ? (up ? "Online" : "Offline") : "", u: "",
-          s: !up && d && d.sinceTs ? "For " + dur(Date.now() / 1000 - d.sinceTs) : isFinite(c) ? (c ? plural(c, "drop") : "No drops") + " in 7 days" : "" };
+      body: END, read: function (b, f) {
+        var d = data.outages, up = (b.internet || "").toUpperCase() !== "DOWN", c = num(b["drops 7d"]), m = num(b["uptime 30d"]);
+        f.classList.toggle("is-alert", !up);
+        return { n: b.internet ? (up ? "Online" : "Offline") : "", u: d && d.sinceTs ? "for " + dur(Date.now() / 1000 - d.sinceTs) : "",
+          s: (isFinite(c) ? (c ? plural(c, "drop") : "No drops") + " in 7 days" : "") + (isFinite(m) ? ", " + pct(m, 2) + " up this month" : ""),
+          rows: ((d && d.log) || []).slice(0, 5).map(function (o) { return { l: o.date.replace(/ \d{4}$/, "") + ", " + o.start.slice(0, 5), r: o.end ? dur(o.dur) : "still down", c: "is-bad" }; }) };
       }
     },
     "Coolify": {
-      body: GHOST + END, read: function (b) {
+      body: END, read: function (b) {
         var l = data.coolify, run = l && l.filter(function (r) { return /^running/.test(r.status || ""); }).length;
-        return l ? { n: run, u: "of " + plural(l.length, "app") + " running", s: "" } : { n: b.apps, u: "apps", s: "" };
+        return l ? { n: run, u: "of " + plural(l.length, "app") + " running", s: "", rows: l.map(function (r) { var st = coolStatus(r.status); return { l: r.name || r.uuid, r: st.text.split(" · ")[0].toLowerCase(), c: st.cls === "is-warn" ? "is-wait" : st.cls }; }) } : { n: b.apps, u: "apps", s: "", rows: [] };
       }
     }
   };
 
   // any other card someone adds: its first number big, the next ones under it
-  var PLAIN = { body: GHOST + END, read: function (b, f, desc) {
+  var PLAIN = { body: END, read: function (b, f, desc) {
     var k = Object.keys(b);
     return k.length ? { n: b[k[0]], u: k[0], s: k.slice(1, 4).map(function (x) { return b[x] + " " + x; }).join(", ") } : { s: desc };
   } };
@@ -999,6 +1010,7 @@
   function setHTML(e, html) { if (e && e.__html !== html) { e.__html = html; e.innerHTML = html; } }
 
   function show(face, vals) {
+    if (vals.rows) setHTML(face.querySelector(".ice-list"), rowsHTML(vals.rows));
     Object.keys(vals).forEach(function (k) {
       var e = face.querySelector('[data-v="' + k + '"]'), t = vals[k] == null ? "" : String(vals[k]);
       if (!e || e.textContent === t) return;
@@ -1022,13 +1034,12 @@
     var name = item.getAttribute("data-name"), def = FACE[name] || PLAIN, link = card.querySelector("a[href]");
     f = el("div", "ice " + (def.cls || ""));
     f.innerHTML = '<span class="ice-nm"><span class="ice-ic">' + iconHTML(name, card.querySelector(".service-icon")) + "</span><span class=\"ice-name\">" + esc(name) + "</span>" + (def.top || "") + '<em class="ice-dot" hidden></em></span>' + def.body;
-    var g = f.querySelector(".ice-ghost");
-    if (g) g.innerHTML = f.querySelector(".ice-ic").innerHTML;
     // one link over the whole card: click opens the popup, Ctrl or middle click the app itself
     var hit = el(link ? "a" : "button", "ice-hit");
     if (link) { hit.href = link.href; hit.target = "_blank"; hit.rel = "noreferrer"; } else hit.type = "button";
     hit.setAttribute("aria-label", name + ", details");
     hit.setAttribute("aria-haspopup", "dialog");
+    var glass = el("span", "ice-glass"); glass.setAttribute("aria-hidden", "true"); card.insertBefore(glass, card.firstChild);
     f.appendChild(hit);
     card.appendChild(f);
     return f;
@@ -1046,12 +1057,12 @@
       var b = blocks(card), failed = !!card.querySelector(":scope > details"), desc = card.querySelector(".service-description");
       if (failed && !Object.keys(b).length) {
         def.read({}, f, "");
-        show(f, { n: "", u: "", s: def.noAnswer || "Not answering", n2: "", u2: "", s2: "", down: "", "down-u": "Not answering" });
+        show(f, { n: "", u: "", s: def.noAnswer || "Not answering", n2: "", u2: "", s2: "", rows: [] });
       } else if (Object.keys(b).length || name === "FlareSolverr" || !card.querySelector(".service-block"))
         show(f, def.read(b, f, desc ? desc.textContent : ""));
       f.classList.toggle("is-failed", failed);
-      var h = health(card), dot = f.querySelector(".ice-dot");
-      if (h) known = true;
+      var h = (data.kuma || []).some(function (m) { return m.name === name && m.status === 0; }) ? "bad" : health(card) || (!failed && (Object.keys(b).length || (name === "Jellyfin" && data.sessions)) ? "ok" : ""), dot = f.querySelector(".ice-dot");
+      if (health(card)) known = true;
       if (h === "bad") bad.push(name);
       dot.hidden = !h; dot.className = "ice-dot is-" + h; dot.title = { ok: "Running", wait: "Starting", bad: "Not running" }[h] || "";
     });
@@ -1062,10 +1073,15 @@
   }
 
   /* ---------- layout: which card goes where ------------------------------
-     Jellyfin beside the library apps, then the wide cards, then a row of small ones.
-     Works with whatever is installed. 60 columns, so 2, 3, 4 and 5 cards all divide evenly. */
+     Two blocks side by side. Each block is a few rows, [height, [name, width], ...], and no two
+     rows are cut the same way, so every card has its own size. Apps that aren't installed are
+     left out and the others take the room. Cards this list doesn't know share the last rows. */
 
-  var WIDE = ["qBittorrent", "Spotify Downloader"], SIDE = ["Prowlarr", "FlareSolverr"], LIB = ["Sonarr", "Radarr", "Lidarr", "Seerr"];
+  var PLAN = [
+    { w: 13, rows: [[38, ["Jellyfin", 1]], [30, ["qBittorrent", 7], ["Spotify Downloader", 5]], [26, ["Prowlarr", 4.7], ["Uptime Kuma", 4.8], ["Coolify", 3.6]]] },
+    { w: 11, rows: [[30, ["Sonarr", 6], ["Radarr", 5]], [21, ["Seerr", 5], ["Lidarr", 6.5]], [28, ["Internet Outages", 6.6], ["Speedtest", 4.4]], [16, ["Night sleep", 4.3], ["FlareSolverr", 4]]] }
+  ];
+  var ROWS = 1000, COLS = 1200;
 
   function arrange(items) {
     var key = items.map(function (i) { return i.getAttribute("data-name"); }).join("|"), grid = document.getElementById("layout-groups");
@@ -1073,59 +1089,89 @@
     grid.__plan = key;
     // Homepage forces this box to "block" from a CSS layer, which only an inline style can undo
     items.forEach(function (i) { var p = i.parentElement.parentElement; if (p !== grid) p.style.setProperty("display", "contents", "important"); });
-    var by = {}, rest = [];
+    var by = {}, order = 0;
     items.forEach(function (i) { by[i.getAttribute("data-name")] = i; });
-    var take = function (list) { return list.filter(function (n) { return by[n]; }).map(function (n) { return by[n]; }); };
-    var hero = by["Jellyfin"], lib = take(LIB), wide = take(WIDE), side = take(SIDE);
-    items.forEach(function (i) { if (i !== hero && lib.concat(wide, side).indexOf(i) < 0) rest.push(i); });
-    if (rest.length === 1 && wide.length === 1) wide.push(rest.pop());        // one small card left: no row of its own
-    else if (rest.length < 2 || !wide.length) { rest = rest.concat(side); side = []; }
+    var blocks = PLAN.map(function (b) {
+      return { w: b.w, rows: b.rows.map(function (r) {
+        return { h: r[0], cells: r.slice(1).filter(function (c) { return by[c[0]]; }).map(function (c) { var i = by[c[0]]; delete by[c[0]]; return [i, c[1]]; }) };
+      }).filter(function (r) { return r.cells.length; }) };
+    }).filter(function (b) { return b.rows.length; });
+    var extra = Object.keys(by).map(function (n) { return [by[n], 4]; });
+    if (extra.length) {
+      if (!blocks.length) blocks.push({ w: 1, rows: [] });
+      var rows = blocks[blocks.length - 1].rows, last = rows[rows.length - 1];
+      if (last && last.h === 16) while (extra.length && last.cells.length < 3) last.cells.push(extra.shift());
+      while (extra.length) rows.push({ h: 16, cells: extra.splice(0, 3) });
+    }
 
-    var order = 0, row = 1, rows = [];
-    function place(i, slot, c, w, r, h, tab, tel) {
-      i.setAttribute("data-slot", slot);
-      i.style.setProperty("--col", c + " / span " + w); i.style.setProperty("--row", r + " / span " + (h || 1));
-      i.style.setProperty("--tab", tab); i.style.setProperty("--tel", tel); i.style.setProperty("--n", order); i.style.order = order++;
-    }
-    // the last card of an odd number fills its line on tablets and phones
-    var odd = function (k, n) { return n % 2 && k === n - 1 ? 60 : 30; };
-
-    if (hero || lib.length) {
-      var half = hero && lib.length ? 30 : 60;
-      if (hero) place(hero, "hero", 1, half, row, 2, 60, 60);
-      lib.forEach(function (i, k) {
-        var n = lib.length;
-        if (!hero) place(i, "lib", 1 + k * 60 / n, 60 / n, row, 2, odd(k, n), odd(k, n));
-        else if (n > 2) place(i, "lib", 31 + (k % 2) * 15, n === 3 && k === 2 ? 30 : 15, row + (k > 1), 1, odd(k, n), odd(k, n));
-        else place(i, "lib", 31, 30, row + k, n === 1 ? 2 : 1, odd(k, n), odd(k, n));
+    var sum = function (a, f) { return a.reduce(function (s, x) { return s + f(x); }, 0); };
+    var all = sum(blocks, function (b) { return b.w; }), x = 0, flat = [];
+    blocks.forEach(function (b) {
+      var x0 = Math.round(x / all * COLS), x1 = Math.round((x += b.w) / all * COLS), H = sum(b.rows, function (r) { return r.h; }), y = 0;
+      b.rows.forEach(function (r) {
+        var y0 = Math.round(y / H * ROWS), y1 = Math.round((y += r.h) / H * ROWS), W = sum(r.cells, function (c) { return c[1]; }), c0 = 0;
+        r.cells.forEach(function (c) {
+          var a = x0 + Math.round(c0 / W * (x1 - x0)), z = x0 + Math.round((c0 += c[1]) / W * (x1 - x0)), i = c[0], n = i.getAttribute("data-name");
+          i.style.setProperty("--col", a + 1 + " / " + (z + 1)); i.style.setProperty("--row", y0 + 1 + " / " + (y1 + 1));
+          i.setAttribute("data-slot", n === "Jellyfin" ? "hero" : r.h === 16 ? "small" : "card");
+          flat.push([i, n]);
+        });
       });
-      rows.push("var(--ra)", "var(--ra)"); row += 2;
-    }
-    if (wide.length) {
-      var stack = wide.length > 1 && side.length > 1, cols = side.length ? (wide.length > 1 ? [25, 20] : [60 - 15 * side.length]) : wide.length > 1 ? [33, 27] : [60], c = 1;
-      wide.forEach(function (i, k) { place(i, "wide", c, cols[k], row, 2, odd(k, wide.length), 60); c += cols[k]; });
-      side.forEach(function (i, k) { place(i, stack && k ? "slim" : "side", stack ? c : c + k * 15, 15, row + (stack ? k : 0), stack ? 1 : 2, odd(k, side.length), odd(k, side.length)); });
-      rows.push("var(--rb)", "var(--rs)"); row += 2;
-    }
-    // more than five: the drawn cards get a full row, the plain ones a low row under it
-    var low = rest.length > 5 ? rest.filter(function (i) { var n = i.getAttribute("data-name"); return !FACE[n] || n === "Coolify"; }) : [];
-    var tall = rest.filter(function (i) { return low.indexOf(i) < 0; });
-    if (tall.length < 2 || tall.length > 5 || low.length > 5) { tall = rest; low = []; }
-    function line(list, slot, size) {
-      var per = list.length > 5 ? Math.ceil(list.length / 2) : list.length;
-      list.forEach(function (i, k) {
-        var r = Math.floor(k / per), n = Math.min(per, list.length - r * per), w = Math.floor(60 / n);
-        place(i, slot, 1 + (k - r * per) * w, w, row + r, 1, odd(k, list.length), odd(k, list.length));
-        if (k % per === 0) rows.push(size);
-      });
-      row += per ? Math.ceil(list.length / per) : 0;
-    }
-    line(tall, "foot", "var(--rc)"); line(low, "low", "var(--rp)");
-    document.documentElement.classList.toggle("ice-low", !!low.length);
-    grid.style.setProperty("--rows", rows.join(" "));
+    });
+    // tablets and phones: wide and narrow cards by turns, always filling the line (out of 12)
+    var wide = { "Jellyfin": 1, "qBittorrent": 1, "Internet Outages": 1 }, pair = null, turn = 0;
+    flat.forEach(function (p) {
+      var i = p[0];
+      i.style.setProperty("--n", order); i.style.order = order++;
+      if (wide[p[1]]) { if (pair) { pair.style.setProperty("--tab", 12); pair = null; } return i.style.setProperty("--tab", 12); }
+      if (pair) { i.style.setProperty("--tab", turn++ % 2 ? 7 : 5); pair = null; }
+      else { i.style.setProperty("--tab", turn % 2 ? 5 : 7); pair = i; }
+    });
+    if (pair) pair.style.setProperty("--tab", 12);
   }
 
-  /* ---------- top: title and the numbers as little tanks ------------------ */
+  /* ---------- the glass: edges that bend what is behind them --------------
+     An SVG filter per card pushes the picture behind it outwards near the rim, like a thick lens.
+     Only Chrome and Edge can use one behind an element; other browsers get plain frosted glass. */
+
+  var sizes = window.ResizeObserver && new ResizeObserver(function () { bend(); });      // a card that changes size gets a new lens at once
+  var lens, bends = /Chrome\//.test(navigator.userAgent);
+
+  function bend() {
+    if (!bends) return;
+    if (window.innerWidth < 1100) { if (lens) { lens.remove(); lens = null; } document.querySelectorAll(".ice-glass").forEach(function (g) { g.__size = ""; g.style.backdropFilter = ""; }); return; }
+    if (!lens) {
+      lens = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      lens.setAttribute("aria-hidden", "true"); lens.setAttribute("width", 0); lens.setAttribute("height", 0);
+      lens.style.cssText = "position:absolute;pointer-events:none";
+      document.body.appendChild(lens);
+    }
+    document.querySelectorAll(".ice-glass").forEach(function (g, k) {
+      var w = g.offsetWidth, h = g.offsetHeight, size = w + "x" + h, id = "ice-lens-" + k;
+      if (sizes && !g.__seen) { g.__seen = true; sizes.observe(g); }
+      if (!w || g.__size === size) return;
+      g.__size = size;
+      // red says how far to shift sideways, blue up and down, the grey middle leaves the picture alone
+      var map = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><defs><linearGradient id="a"><stop stop-color="#f00"/><stop offset="1" stop-color="#000"/></linearGradient><linearGradient id="b" x2="0" y2="1"><stop stop-color="#00f"/><stop offset="1" stop-color="#000"/></linearGradient><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="12"/></filter></defs>' +
+        '<rect width="100%" height="100%" fill="#000"/><rect width="100%" height="100%" fill="url(#a)"/><rect width="100%" height="100%" fill="url(#b)" style="mix-blend-mode:screen"/><rect x="16" y="16" width="' + (w - 32) + '" height="' + (h - 32) + '" rx="18" fill="#800080" filter="url(#s)"/></svg>';
+      var old = lens.querySelector("#" + id), box = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      if (old) old.remove();
+      box.innerHTML = '<filter id="' + id + '" x="-200" y="-200" width="' + (w * 2 + 400) + '" height="' + (h * 2 + 400) + '" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-color="#800080" result="n"/><feImage href="data:image/svg+xml,' + encodeURIComponent(map) + '" x="0" y="0" width="' + w + '" height="' + h + '" result="i"/><feMerge result="m"><feMergeNode in="n"/><feMergeNode in="i"/></feMerge><feDisplacementMap in="SourceGraphic" in2="m" scale="42" xChannelSelector="R" yChannelSelector="B"/></filter>';
+      lens.appendChild(box.firstChild);
+      g.style.backdropFilter = "url(#" + id + ") blur(3px) saturate(1.5)";
+    });
+  }
+
+  // the light on the glass follows the pointer
+  document.addEventListener("pointermove", function (e) {
+    var card = e.pointerType !== "touch" && e.target.closest && e.target.closest("#layout-groups .service-card");
+    if (!card) return;
+    var r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+    card.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
+  }, { passive: true });
+
+  /* ---------- top: title and the server's numbers --------------------------- */
 
   function header(known, bad) {
     var top = document.getElementById("information-widgets");
@@ -1147,12 +1193,13 @@
     top.querySelectorAll(".information-widget-resource").forEach(function (r) {
       var v = r.querySelector(".resource-value"), l = v && v.nextElementSibling, bar = r.querySelector(".resource-usage > div");
       if (!l) return;
-      var s = l.textContent.trim(), k = s.toLowerCase(), dry = /^up(time)?$/.test(k) || k === "temp";
-      if (k === "free") s = free++ ? "disk free" : "memory free";
+      var s = l.textContent.trim(), k = s.toLowerCase(), disk = false;
+      if (k === "free") { disk = free++ > 0; s = disk ? "disk free" : "memory free"; }
       else if (/^up(time)?$/.test(k)) s = "running";
       else if (k === "temp") s = "CPU temp";
       if (l.getAttribute("data-l") !== s) l.setAttribute("data-l", s);
-      r.style.setProperty("--l", bar && !dry ? bar.style.width || "0%" : "0%");
+      r.style.setProperty("--l", bar && (disk || k === "cpu" || s === "memory free") ? bar.style.width || "0%" : "0%");
+      r.classList.toggle("is-full", disk && !!bar && parseFloat(bar.style.width) >= 90);
     });
     top.querySelectorAll('[class*="information-widget-openmeteo"] .widget-inner-text').forEach(function (w) {
       var a = w.children[0], b = w.children[1], m = a && /^(.*), ([^,]+)$/.exec(a.textContent.trim());
@@ -1162,39 +1209,27 @@
     });
   }
 
-  /* ---------- the sea: the water stands as high as the disks are full ------ */
+  /* ---------- the sea: sky that melts into water, no surface line ---------- */
 
-  var scene, rule, seaKey, pool;
+  var scene, seaKey;
 
   function sea() {
-    var W = window.innerWidth, H = window.innerHeight, used = pool ? usedPct(pool) / 100 : 0.3;
-    // always leave the title above the water and a strip of sea at the bottom; the text has the real number
-    var top = document.getElementById("information-widgets"), dry = W < 1100 ? 0.16 : top ? Math.min(0.2, (top.offsetTop + top.offsetHeight + 16) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--z")) || 1) / H) : 0.12;
-    var y = Math.round(H * Math.min(0.95, Math.max(dry, 1 - used)));
-    var text = pool ? short(pool.size - pool.available, pool.size) + " used" : "", key = [W, H, y, text].join();
+    var W = window.innerWidth, H = window.innerHeight, y = Math.round(H * 0.4), key = W + "x" + H;
     if (key === seaKey) return;
     seaKey = key;
     if (!scene) {
-      scene = document.createElementNS("http://www.w3.org/2000/svg", "svg"); scene.id = "ice-sea"; scene.setAttribute("aria-hidden", "true");
-      rule = el("div"); rule.id = "ice-rule"; rule.setAttribute("aria-hidden", "true");
-      document.body.appendChild(scene); document.body.appendChild(rule);
+      scene = document.createElementNS("http://www.w3.org/2000/svg", "svg"); scene.id = "ice-sea"; scene.setAttribute("aria-hidden", "true"); scene.setAttribute("preserveAspectRatio", "none");
+      document.body.appendChild(scene);
     }
-    var wave = function (y, a, id) { var d = "M-600 " + y; for (var x = -600; x < W + 1200; x += 300) d += "q75 " + -a + " 150 0t150 0"; return '<path class="' + id + '" d="' + d + "V" + (H + 40) + 'H-600Z" fill="url(#' + id + ')"/>'; };
-    var berg = function (x, k) { return '<g transform="translate(' + x + " " + y + ") scale(" + k + ')"><path d="M-170 8L-128-96-84-132-52-222-6-262 34-178 76-150 112-64 168 8Z" fill="#fff"/><path d="M-6-262L34-178 76-150 112-64 168 8H30L-4-110Z" fill="#cfe2fb"/><path d="M-84-132L-60-60-96 8H-170L-128-96Z" fill="#e2eefd"/><path d="M-170 8H168L120 96 48 150-20 210-92 128Z" fill="#a9dcf8" opacity=".75"/><path d="M30 8H168L120 96 48 150Z" fill="#7fc2f0" opacity=".75"/></g>'; };
+    var berg = function (x, k) { return '<g transform="translate(' + x + " " + y + ") scale(" + k + ')"><path d="M-170 8L-128-96-84-132-52-222-6-262 34-178 76-150 112-64 168 8Z" fill="#fff"/><path d="M-6-262L34-178 76-150 112-64 168 8H30L-4-110Z" fill="#cfe2fb"/><path d="M-84-132L-60-60-96 8H-170L-128-96Z" fill="#e2eefd"/></g>'; };
     var lines = "";
     for (var i = 0; i < 9; i++) lines += "M" + (W * 0.74 + i * 12) + " 0C" + (W * 0.66 + i * 20) + " " + H * 0.2 + " " + (W * 1.02 - i * 6) + " " + H * 0.34 + " " + (W * 0.9 + i * 13) + " " + y + "M" + (W * 0.05 - i * 9) + " 0C" + (W * 0.17 - i * 14) + " " + H * 0.2 + " " + (-W * 0.04 + i * 9) + " " + H * 0.36 + " " + (W * 0.12 - i * 11) + " " + y;
-    var grad = function (id, a, b, op) { return '<linearGradient id="' + id + '" x2="0" y2="1"><stop stop-color="' + a + '"' + (op ? ' stop-opacity="' + op + '"' : "") + '/><stop offset="1" stop-color="' + b + '"/></linearGradient>'; };
     scene.setAttribute("viewBox", "0 0 " + W + " " + H);
-    scene.innerHTML = "<defs>" + grad("ice-sky", "#dbeaff", "#f6f9ff") + grad("ice-w2", "#9bdcf5", "#2f86e0") + grad("ice-w1", "#48b4ee", "#1552ab", ".82") + '</defs><rect width="' + W + '" height="' + H + '" fill="url(#ice-sky)"/><path fill="none" stroke="#2998f5" stroke-opacity=".3" d="' + lines + '"/>' +
-      wave(y - 9, 13, "ice-w2") + berg(W * 0.035 + 40, H / 620) + berg(W * 0.985, H / 760) + berg(W * 0.52, H / 900) + wave(y, 16, "ice-w1");
-    rule.textContent = text;
-    rule.style.top = y + "px";
-  }
-
-  // "2.6 of 8 TB"
-  function short(a, b) {
-    var x = bytes(a).split(" "), y = bytes(b).split(" "), f = function (v) { return String(+(+v).toFixed(1)); };
-    return f(x[0]) + (x[1] === y[1] ? "" : "\u00a0" + x[1]) + " of " + f(y[0]) + "\u00a0" + y[1];
+    scene.innerHTML = '<defs><linearGradient id="ice-sky" x2="0" y2="1"><stop stop-color="#dbeaff"/><stop offset=".4" stop-color="#a9d8f8"/><stop offset="1" stop-color="#1f62bd"/></linearGradient>' +
+      '<linearGradient id="ice-deep" x2="0" y2="1"><stop offset=".12" stop-color="#8fcdf5" stop-opacity="0"/><stop offset=".4" stop-color="#7cc3f2"/><stop offset=".68" stop-color="#3f93dd"/><stop offset="1" stop-color="#1a5ab4"/></linearGradient></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#ice-sky)"/><path fill="none" stroke="#2998f5" stroke-opacity=".3" d="' + lines + '"/>' +
+      berg(W * 0.035 + 20, H / 700) + berg(W * 0.985, H / 800) + berg(W * 0.52, H / 800) +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#ice-deep)"/>';
   }
 
   /* ---------- Jellyfin: what is playing, on the card ----------------------- */
@@ -1217,11 +1252,11 @@
     var can = !!item.querySelector("svg.cursor-pointer");      // media control can be switched off in services.yaml
     setHTML(box, now.length ? now.map(function (s) {
       var it = s.NowPlayingItem, p = !!(s.PlayState || {}).IsPaused, left = Math.max(0, Math.round(((it.RunTimeTicks || 0) - ((s.PlayState || {}).PositionTicks || 0)) / 6e8));
-      var main = it.Type === "Episode" && it.SeriesName ? it.SeriesName : it.Name;
+      var main = it.Type === "Episode" && it.SeriesName ? it.SeriesName : it.Name, how = (s.PlayState || {}).PlayMethod === "Transcode" ? "transcoding" : "direct play";
       var more = it.Type === "Episode" && it.IndexNumber != null ? (it.ParentIndexNumber != null ? "season " + it.ParentIndexNumber + " " : "") + "episode " + it.IndexNumber : it.Type === "Audio" ? (it.Artists || [])[0] : it.RunTimeTicks ? left + " min left" : "";
       return '<span class="ice-st"><span class="ice-line"><b class="ice-title">' + esc(main) + "</b>" +
         (can ? '<button type="button" class="ice-pp" data-id="' + esc(s.Id) + '" data-do="' + (p ? "Unpause" : "Pause") + '" aria-label="' + (p ? "Play " : "Pause ") + esc(main) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (p ? PP.play : PP.pause) + "</svg></button>" : "") +
-        '</span><span class="ice-sub">' + esc([p ? "Paused" : s.DeviceName, more].filter(Boolean).join(", ")) + '</span><span class="ice-pr"><i></i></span></span>';
+        '</span><span class="ice-sub">' + esc([s.UserName + (s.DeviceName ? " on " + s.DeviceName : ""), p ? "paused" : "", more, how].filter(Boolean).join(", ")) + '</span><span class="ice-pr"><i></i></span></span>';
     }).join("") : '<span class="ice-st"><b class="ice-title">Nobody is watching</b></span>');
     box.classList.toggle("is-one", now.length < 2);
     box.querySelectorAll(".ice-pr i").forEach(function (i, k) {
@@ -1253,10 +1288,10 @@
 
   var data = {}, poll = {};
 
-  function feed(key, name, every, endpoint, use) {
+  function feed(key, name, every, endpoint, use, query) {
     poll[key] = function () {
       if (document.hidden || !li(name)) return;
-      getJSON(proxy(groupOf(name), name, endpoint)).then(use || function (d) { data[key] = d; }, function () { if (key !== "jellyfin") data[key] = null; }).then(paint);
+      getJSON(proxy(groupOf(name), name, endpoint) + (query ? "&query=" + encodeURIComponent(JSON.stringify(query())) : "")).then(use || function (d) { data[key] = d; }, function () { if (key !== "jellyfin") data[key] = null; }).then(paint);
     };
     poll[key]();
     setInterval(poll[key], every);
@@ -1268,18 +1303,28 @@
     feed("sleep", "Night sleep", 30000);
     feed("outages", "Internet Outages", 60000);
     feed("coolify", "Coolify", 60000, "", function (d) { data.coolify = Array.isArray(d) ? d : null; });
+    feed("counts", "Jellyfin", 300000, "CountV2");
+    feed("speed", "Speedtest", 60000);
+    feed("torrents", "qBittorrent", 10000, "torrents");
+    feed("indexers", "Prowlarr", 300000, "indexerstats");
+    feed("seerrIssues", "Seerr", 60000, "issue/count");
+    feed("sonarrQueue", "Sonarr", 15000, "queue/details");
+    feed("radarrQueue", "Radarr", 15000, "queue/details");
+    feed("radarrMovies", "Radarr", 600000, "movie");
+    var next = function (days) { return function () {
+      return { start: new Date(Date.now() - 864e5).toISOString(), end: new Date(Date.now() + days * 864e5).toISOString(), unmonitored: false, includeSeries: true, includeEpisodeFile: false, includeEpisodeImages: false, includeArtist: true };
+    }; };
+    feed("sonarrNext", "Sonarr", 1800000, "calendar", null, next(14));
+    feed("radarrNext", "Radarr", 1800000, "calendar", null, next(90));
+    feed("lidarrNext", "Lidarr", 1800000, "calendar", null, next(90));
     var mons = null;
     feed("monitors", "Uptime Kuma", 300000, "status_page", function (d) {
       mons = []; (d.publicGroupList || []).forEach(function (g) { mons = mons.concat(g.monitorList || []); });
       if (!data.kuma) poll.kuma();
     });
     feed("kuma", "Uptime Kuma", 30000, "heartbeat", function (d) {
-      data.kuma = mons && mons.map(function (m) { var l = (d.heartbeatList || {})[m.id] || [], x = l[l.length - 1]; return { name: m.name, status: x ? x.status : null }; });
+      data.kuma = mons && mons.map(function (m) { var l = (d.heartbeatList || {})[m.id] || [], x = l[l.length - 1]; return { name: m.name, status: x ? x.status : null, ping: x ? x.ping : null }; });
     });
-    (function disk() {
-      if (!document.hidden) diskApi(POOL).then(function (d) { if (d && d.drive && d.drive.size) pool = d.drive; }).catch(function () {}).then(sea);
-      setTimeout(disk, 60000);
-    })();
   }
 
   /* ---------- start: once Homepage has finished building its page ---------- */
@@ -1288,10 +1333,10 @@
     var c = document.querySelector("#layout-groups .service-card");
     var ready = c && Object.keys(c).some(function (k) { return k.indexOf("__react") === 0; });
     if (!ready && !(c && tries > 60)) { if (tries < 1200) setTimeout(function () { start(tries + 1); }, 50); return; }
-    paint(); sea(); startFeeds();
-    setInterval(paint, 2000);
+    paint(); sea(); bend(); startFeeds();
+    setInterval(function () { paint(); bend(); }, 2000);
     var t;
-    window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(sea, 80); });
+    window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(function () { sea(); bend(); }, 80); });
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { paint(); Object.keys(poll).forEach(function (k) { poll[k](); }); } });
   })(0);
 
