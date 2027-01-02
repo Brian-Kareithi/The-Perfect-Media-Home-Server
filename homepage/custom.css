@@ -389,7 +389,7 @@ li.service[data-name="Night sleep"] :is(.ice-sub, .ice-big small) { color: #fff;
 @media (min-width: 1100px) and (max-height: 940px) { html.ice-low { --rc: minmax(146px, 1fr) !important; --rp: minmax(66px, .42fr); } }
 @media (min-width: 1100px) and (max-height: 740px) { html.ice-low { --rc: minmax(118px, 1fr) !important; --rp: minmax(54px, .42fr); } }
 
-/* tablets and phones: the page scrolls */
+/* tablets: the page scrolls. Phones start from this too, and fit one screen further down */
 @media (max-width: 1099px) {
   html.ice-on #layout-groups { flex: none; grid-template-rows: none; grid-auto-rows: auto; }
   html.ice-on li.service { grid-column: span var(--tab); grid-row: auto; min-height: 138px; }
@@ -425,6 +425,96 @@ li.service[data-name="Night sleep"] :is(.ice-sub, .ice-big small) { color: #fff;
   .ice-lane b { font-size: 20px; }
   li:is([data-slot="lib"], [data-slot="foot"], [data-slot="side"], [data-slot="slim"]) :is(.ice-sub, .ice-big, .ice-name) { white-space: normal; }
   html.ice-on li.service[data-slot="foot"] .ice-wifi { left: 14px; right: 14px; bottom: 68px; width: auto; height: 72px; }
+}
+
+/* ---------- phones: everything on one screen --------------------------------
+   The same mix of sizes as on a computer. custom.js gives every card its place (--pc / --pr)
+   and the rows (--trows). On a very short screen, or with many extra cards, the rows stop
+   shrinking and the page scrolls. */
+@media (max-width: 620px) {
+  :root, html.dark, html.light { --gap: 6px; --r: 16px;
+    --p-hero: minmax(56px, 1fr); --p-lib: minmax(52px, .84fr); --p-wide: minmax(62px, 1fr); --p-foot: minmax(66px, 1.16fr); --p-chip: minmax(32px, .48fr); }
+  #inner_wrapper > .container { height: 100vh !important; height: 100dvh !important; min-height: 0 !important; padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)) !important; }
+  #ice-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  #ice-title h1 { font-size: 21px; white-space: nowrap; }
+  #ice-title p { margin: 0; font-size: 13px; text-align: right; }
+  #information-widgets { flex: none; display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  #information-widgets #ice-title { grid-column: 1 / -1; }
+  #information-widgets .information-widget-resource, #information-widgets [class*="information-widget-openmeteo"] { min-width: 0; min-height: 44px; padding: 5px 2px 4px !important; border-radius: 12px !important; text-align: center; }
+  .information-widget-resource .resource-value, [class*="information-widget-openmeteo"] .widget-inner-text::before { font-size: 14px !important; text-align: center; }
+  .information-widget-resource .resource-value + [data-l] { width: 100%; text-align: center !important; }
+  .information-widget-resource .resource-value + [data-l]::after { font-size: 12px; text-align: center; }
+  .information-widget-resource .resource-value + [data-l="memory free"]::after { content: "RAM free"; }
+  .information-widget-resource .resource-value + [data-l="CPU temp"]::after { content: "temp"; }
+  [class*="information-widget-openmeteo"] .widget-inner { justify-content: center !important; }
+  [class*="information-widget-openmeteo"] .widget-inner-text[data-t]::after { content: attr(data-w); font-size: 12px !important; white-space: nowrap; }
+
+  html.ice-on #layout-groups { flex: 1 1 0; min-height: 0; grid-template-rows: var(--trows); }
+  html.ice-on li.service[data-slot] { min-height: 0 !important; grid-column: var(--pc); grid-row: var(--pr); }
+  .ice, .is-speed .ice-nm { padding: 7px 10px; }
+  .ice-nm { gap: 6px; font-size: 14px; line-height: 20px; }
+  .ice-ic, .ice-ic :is(img, svg, div) { width: 20px !important; height: 20px !important; }
+  .ice-dot { width: 7px; height: 7px; margin-right: 2px; box-shadow: 0 0 0 3px #12b88633; }
+  .ice-end { padding-top: 0; }
+  .ice-big b { font-size: 20px; }
+  .ice-big small { margin-left: 4px; font-size: 12px; }
+  .ice-sub { font-size: 12px; line-height: 1.25; }
+  li.service[data-slot] :is(.ice-sub, .ice-big, .ice-name) { white-space: nowrap; }
+  li[data-slot="lib"] .ice-sub { letter-spacing: -.035em; }
+  .ice-ghost { right: -12px; bottom: -14px; }
+  .ice-ghost :is(img, svg, div) { width: 66px !important; height: 66px !important; }
+
+  /* Jellyfin: two people watching, one above the other */
+  .ice-now { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ice-title { font-size: 16px; }
+  .ice-pp { width: 32px; height: 32px; margin: -8px 0 -2px; }
+  .ice-pr { height: 4px; margin-top: 5px; }
+  .ice-eq.is-tune { height: 14px; }
+
+  /* qBittorrent and Spotify share a line */
+  .ice-two { flex-direction: column; gap: 0; }
+  .ice-two .ice-sub { display: none; }
+  .ice-two .ice-big b { font-size: 17px; }
+  .ice-song { gap: 8px; }
+  .ice-cover { width: 32px; height: 32px; border-radius: 6px; background-size: 20px; }
+  .ice-song .ice-title { font-size: 13px; }
+  .is-spotify .ice-eq { display: none; }
+  .is-spotify .ice-eq + .ice-dot { margin-left: auto; }
+  .is-spotify .ice-name { font-size: 12.5px; letter-spacing: -.03em; }
+
+  /* the small tools: icon and name, the popup has the rest */
+  li[data-pslot="chip"] .ice { justify-content: center; padding: 4px 9px; }
+  li[data-pslot="chip"] .ice > :not(.ice-nm, .ice-hit) { display: none; }
+  li[data-pslot="chip"] .ice-nm { gap: 5px; font-size: 13px; letter-spacing: -.02em; }
+  li[data-pslot="chip"] .ice-ic, li[data-pslot="chip"] .ice-ic :is(img, svg, div) { width: 18px !important; height: 18px !important; }
+  li[data-pslot="chip"] .ice-dot { width: 6px; height: 6px; margin-right: 1px; }
+
+  .ice-bar3 { height: 6px; margin: 3px 0; }
+  .ice-beats { height: clamp(8px, 2.4vh, 26px); margin-bottom: 3px; gap: 3px; }
+  .ice-beats i { border-radius: 3px; }
+  .is-speed .ice-nm { padding-bottom: 4px; }
+  .ice-lanes { gap: 2px; }
+  .ice-lane { padding: 0 10px; }
+  .ice-lane b { font-size: 14px; line-height: 1; }
+  .ice-lane span { font-size: 12px; line-height: 1; }
+  html.ice-on li.service[data-slot] .ice-wifi { left: auto; right: 8px; bottom: 8px; width: 42%; height: calc(100% - 38px); }
+  li[data-name="Internet Outages"] .ice-name { letter-spacing: -.03em; }
+  li[data-name="Seerr"] .ice-end { padding-bottom: 1px; }
+}
+/* shorter screens: small print goes first, the popups have it */
+@media (max-width: 620px) and (max-height: 760px) { li[data-name="Seerr"] .ice-sub { display: none; } }
+@media (max-width: 620px) and (max-height: 690px) { .ice-beats, li[data-pslot="lib"] .ice-sub { display: none; } }
+@media (max-width: 620px) and (max-height: 635px) {
+  :root, html.dark, html.light { --gap: 5px; --p-hero: minmax(46px, 1fr); --p-lib: minmax(46px, .9fr); --p-wide: minmax(56px, 1.1fr); --p-foot: minmax(56px, 1.1fr); --p-chip: minmax(28px, .5fr); }
+  li[data-slot="lib"] .ice-sub, .ice-st + .ice-st { display: none; }
+  .ice, .is-speed .ice-nm { padding-block: 5px; }
+  .is-speed .ice-nm { padding-bottom: 1px; }
+  .ice-nm { line-height: 18px; }
+  .ice-lane b, .ice-lane span { font-size: 11px; }
+  .ice-lanes { gap: 1px; }
+  .ice-cover { width: 26px; height: 26px; }
+  .ice-song .ice-pr { margin-top: 3px; }
+  .ice-two .ice-big b { font-size: 15px; }
 }
 
 /* ---------- Plain cards (only without custom.js), bookmarks, quick search ---- */
@@ -632,8 +722,9 @@ html.svc-pop-open, html.svc-pop-open body, html.svc-pop-open #inner_wrapper { ov
 
 @property --sky-a { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
 @property --sky-b { syntax: "<color>"; inherits: true; initial-value: #f2f6ff; }
-@property --sky-line { syntax: "<color>"; inherits: true; initial-value: #2998f5; }
-html { background: var(--sky-b, #F3F6FF) !important; transition: --sky-a 1.2s linear, --sky-b 1.2s linear, --sky-line 1.2s linear; }
+@property --sky-c { syntax: "<color>"; inherits: true; initial-value: #b5ebea; }
+@property --sky-d { syntax: "<color>"; inherits: true; initial-value: #c6d2ff; }
+html { background: var(--sky-b, #F3F6FF) !important; transition: --sky-a 1.2s linear, --sky-b 1.2s linear, --sky-c 1.2s linear, --sky-d 1.2s linear; }
 /* day cards and night cards fade into each other */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1.6s; }
 

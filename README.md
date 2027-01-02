@@ -52,7 +52,8 @@ What makes it "perfect" is not the apps (everyone uses the same ones) but the **
 
 - **Daily health report.** One message every morning: all good, or exactly what is wrong. Silence means the server itself is down.
 - **Task manager on the dashboard.** Click the CPU or RAM number to see which apps are using it, live. Click the temperature to see every CPU core.
-- **A sky that follows the clock.** The dashboard is white in the early morning, orange in the middle of the day and black at night, when the cards turn dark too.
+- **A sky that follows the clock.** The dashboard sits on soft teal and blue that deepen through the day, turn lilac at sunset and go dark at night, when the cards turn dark too.
+- **Fits your phone.** Every card on one screen, no scrolling: a big Jellyfin, smaller cards around it and the small tools as buttons at the bottom.
 
 </td>
 <td width="50%" valign="top">

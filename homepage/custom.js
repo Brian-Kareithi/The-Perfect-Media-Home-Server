@@ -820,22 +820,20 @@
     r.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTemps(); } });
   }
 
-  /* ---------- the sky follows the clock -------------------------------------
-     Hour, top colour, bottom colour, line colour. In between, the colours blend.
+  /* ---------- the background follows the clock ------------------------------
+     Hour, top colour, bottom colour, two accent colours. In between, the colours blend.
      The cards are dark before DAY_START and after DAY_END. Change the hours or colours here. */
   var DAY_START = 6, DAY_END = 18.5, DAY_SKY = [
-    [0, "#000000", "#080b13", "#5b76ad"],        // night: black
-    [5, "#000000", "#0c1222", "#5b76ad"],
-    [5.99, "#141b33", "#2b3152", "#8fa8dc"],     // first light
-    [6, "#ffffff", "#f3f7ff", "#2998f5"],        // early morning: white
-    [8.5, "#ffffff", "#fffaf2", "#5aa9ee"],
-    [12, "#ffdcae", "#fff0da", "#e88a24"],       // midday: orange
-    [15, "#ffcd92", "#ffe7c8", "#e37a1c"],
-    [18.49, "#ffb289", "#ffd6bf", "#d65c34"],    // sunset
-    [18.5, "#2c1a3a", "#54304a", "#e08a78"],     // dusk
-    [20, "#0a0a16", "#171529", "#7f7bb5"],
-    [21, "#000000", "#080b13", "#5b76ad"],
-    [24, "#000000", "#080b13", "#5b76ad"]
+    [0, "#05070f", "#0b1022", "#0f4f5e", "#2c2f7d"],          // night
+    [5, "#05070f", "#0d1328", "#115766", "#30358a"],
+    [5.99, "#16204a", "#2b3566", "#2a7d90", "#5560b4"],       // first light
+    [6, "#e6f2ff", "#eef1ff", "#b5ebea", "#c6d2ff"],          // morning
+    [10, "#d3e7ff", "#e4e8ff", "#8fe3dc", "#a8c4fd"],
+    [15, "#c6defe", "#dfe2ff", "#7cdcd2", "#9dbafb"],         // afternoon
+    [18.49, "#bccdfa", "#ecd9f3", "#8fc4ee", "#d0a5e4"],      // sunset
+    [18.5, "#1a1d4a", "#35285f", "#22638a", "#6c3f8c"],       // dusk
+    [21, "#05070f", "#0b1022", "#0f4f5e", "#2c2f7d"],
+    [24, "#05070f", "#0b1022", "#0f4f5e", "#2c2f7d"]
   ];
 
   function blend(a, b, t) {
@@ -851,7 +849,7 @@
     while (k < DAY_SKY.length - 1 && DAY_SKY[k][0] <= h) k++;
     var a = DAY_SKY[k - 1], b = DAY_SKY[k], t = (h - a[0]) / (b[0] - a[0]), night = h < DAY_START || h >= DAY_END;
     var set = function () {
-      ["--sky-a", "--sky-b", "--sky-line"].forEach(function (p, i) { root.style.setProperty(p, blend(a[i + 1], b[i + 1], t)); });
+      ["--sky-a", "--sky-b", "--sky-c", "--sky-d"].forEach(function (p, i) { root.style.setProperty(p, blend(a[i + 1], b[i + 1], t)); });
       root.classList.toggle("ice-night", night);
     };
     var flips = wasNight !== night && scene;
@@ -1229,6 +1227,43 @@
     line(tall, "foot", "var(--rc)"); line(low, "low", "var(--rp)");
     document.documentElement.classList.toggle("ice-low", !!low.length);
     grid.style.setProperty("--rows", rows.join(" "));
+    phone(items, grid, hero, lib, wide);
+  }
+
+  /* Phones get the same picture as a computer, smaller: a big Jellyfin with cards stacked beside it,
+     the other drawn cards in mixed widths, and the small tools as a few slim buttons at the bottom.
+     Every card is placed, whatever is installed. --pc / --pr = column and row, out of 60 columns. */
+  function phone(items, grid, hero, lib, wide) {
+    var row = 1, rows = [];
+    function put(i, c, w, h, slot) {
+      i.style.setProperty("--pc", c + " / span " + w); i.style.setProperty("--pr", row + " / span " + h); i.setAttribute("data-pslot", slot);
+    }
+    function line(list, widths, slot) {
+      var c = 1;
+      list.forEach(function (i, k) { put(i, c, widths[k], 1, slot); c += widths[k]; });
+      rows.push("var(--p-" + slot + ")"); row++;
+    }
+    function pairs(list, slot, splits) {
+      for (var k = 0; k < list.length; k += 2) line(list.slice(k, k + 2), k + 1 < list.length ? splits[(k / 2) % splits.length] : [60], slot);
+    }
+    var beside = hero && lib.length > 1 ? lib.slice(0, 2) : [];
+    if (hero) {
+      put(hero, 1, beside.length ? 37 : 60, 2, "hero");
+      beside.forEach(function (i) { put(i, 38, 23, 1, "hero"); rows.push("var(--p-hero)"); row++; });
+      if (!beside.length) { rows.push("var(--p-hero)", "var(--p-hero)"); row += 2; }
+    }
+    pairs(lib.slice(beside.length), "lib", [[23, 37]]);
+    pairs(wide, "wide", [[27, 33]]);
+    var rest = items.filter(function (i) { return i !== hero && lib.concat(wide).indexOf(i) < 0; }), name = function (i) { return i.getAttribute("data-name"); };
+    var small = function (i) { return !FACE[name(i)] || /^(Coolify|Prowlarr|FlareSolverr)$/.test(name(i)); };
+    pairs(rest.filter(function (i) { return !small(i); }), "foot", [[27, 33], [33, 27]]);
+    // up to three on a line, the longest names where there is most room
+    var chips = rest.filter(small).sort(function (a, b) { return name(a).length - name(b).length; });
+    for (var left = Math.ceil(chips.length / 3); left > 0; left--) {
+      var n = Math.ceil(chips.length / left);
+      line(chips.splice(0, n), [60 / n, 60 / n, 60 / n], "chip");
+    }
+    grid.style.setProperty("--trows", rows.join(" "));
   }
 
   /* ---------- top: title and the numbers as little tanks ------------------ */
@@ -1265,27 +1300,30 @@
       var a = w.children[0], b = w.children[1], m = a && /^(.*), ([^,]+)$/.exec(a.textContent.trim());
       if (!b) return;
       w.setAttribute("data-t", m ? m[2] : a.textContent.trim());
+      w.setAttribute("data-w", b.textContent.trim().toLowerCase());
       w.setAttribute("data-s", m ? m[1] + ", " + b.textContent.trim().toLowerCase() : b.textContent.trim());
     });
   }
 
-  /* ---------- the backdrop: a pale sky with a few thin lines --------------- */
+  /* ---------- the backdrop: a pale sky with soft pools of colour ----------- */
 
   var scene, skyKey;
 
   function sky() {
-    var W = window.innerWidth, H = window.innerHeight, key = W + "x" + H;
+    var W = window.innerWidth, H = window.innerHeight, key = W + "x" + H, h = "";
     if (key === skyKey) return;
     skyKey = key;
     if (!scene) {
       scene = document.createElementNS("http://www.w3.org/2000/svg", "svg"); scene.id = "ice-sky-back"; scene.setAttribute("aria-hidden", "true"); scene.setAttribute("preserveAspectRatio", "none");
       document.body.appendChild(scene);
     }
-    var lines = "";
-    for (var i = 0; i < 9; i++) lines += "M" + (W * 0.74 + i * 12) + " 0C" + (W * 0.66 + i * 20) + " " + H * 0.35 + " " + (W * 1.02 - i * 6) + " " + H * 0.6 + " " + (W * 0.9 + i * 13) + " " + H + "M" + (W * 0.05 - i * 9) + " 0C" + (W * 0.17 - i * 14) + " " + H * 0.35 + " " + (-W * 0.04 + i * 9) + " " + H * 0.6 + " " + (W * 0.12 - i * 11) + " " + H;
+    // soft pools of colour: cx, cy, rx, ry as parts of the screen
+    [["c", 0, .12, .5, .6], ["d", 1, .3, .5, .62], ["c", .82, 1.02, .55, .5], ["d", .1, .95, .42, .5]].forEach(function (g) {
+      h += '<ellipse cx="' + W * g[1] + '" cy="' + H * g[2] + '" rx="' + W * g[3] + '" ry="' + H * g[4] + '" fill="url(#ice-' + g[0] + ')"/>';
+    });
+    var pool = function (c) { return '<radialGradient id="ice-' + c + '"><stop style="stop-color:var(--sky-' + c + ')"/><stop offset=".45" stop-opacity=".62" style="stop-color:var(--sky-' + c + ')"/><stop offset="1" stop-opacity="0" style="stop-color:var(--sky-' + c + ')"/></radialGradient>'; };
     scene.setAttribute("viewBox", "0 0 " + W + " " + H);
-    scene.innerHTML = '<defs><linearGradient id="ice-sky" x2="0" y2="1"><stop style="stop-color:var(--sky-a)"/><stop offset="1" style="stop-color:var(--sky-b)"/></linearGradient></defs>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#ice-sky)"/><path fill="none" style="stroke:var(--sky-line)" stroke-opacity=".22" d="' + lines + '"/>';
+    scene.innerHTML = '<defs><linearGradient id="ice-sky" x2="0" y2="1"><stop style="stop-color:var(--sky-a)"/><stop offset="1" style="stop-color:var(--sky-b)"/></linearGradient>' + pool("c") + pool("d") + '</defs><rect width="' + W + '" height="' + H + '" fill="url(#ice-sky)"/>' + h;
   }
 
   /* ---------- Jellyfin: what is playing, on the card ----------------------- */
